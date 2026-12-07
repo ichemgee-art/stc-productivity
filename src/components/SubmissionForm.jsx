@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Check, CheckCircle2, Layers3, LoaderCircle, MessageSquareText } from 'lucide-react'
 import PeoplePicker from './PeoplePicker'
+import { roleHistoryMap, roleOnDate, teamForWorkDate } from '../lib/personPromotions'
 import { number } from '../lib/format'
 import { calculateSubmissionPreview } from '../lib/calculations'
 import { useFeedback } from '../context/FeedbackContext'
@@ -22,7 +23,12 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
     meters: initial?.meters ?? '',
     note: initial?.note || '',
   }), { enabled: draftEnabled })
-  const [team, setTeam] = useSessionState('draft:submission:team', initial?.team || emptyTeam, { enabled: draftEnabled })
+  const [storedTeam, setTeam] = useSessionState('draft:submission:team', initial?.team || emptyTeam, { enabled: draftEnabled })
+  const datedPeople=useMemo(()=>{
+    const history=roleHistoryMap(references.roleHistory||[])
+    return references.people.map(person=>({...person,role:roleOnDate(person,form.work_date,history.get(person.id)||[])}))
+  },[references.people,references.roleHistory,form.work_date])
+  const team=useMemo(()=>teamForWorkDate(storedTeam,references.people,form.work_date,references.roleHistory||[]),[storedTeam,references.people,references.roleHistory,form.work_date])
   const [submitMode, setSubmitMode] = useState('save')
   const [formError, setFormError] = useState('')
 
@@ -99,7 +105,7 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
   }
 
   const setField = (key, value) => setForm((current) => ({ ...current, [key]: value }))
-  const setRole = (role, value) => setTeam((current) => ({ ...current, [role]: value }))
+  const setRole = (role, value) => setTeam({ ...team, [role]: value })
 
   const fail = (message) => {
     setFormError(message)
@@ -228,13 +234,13 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
       <section className="form-section">
         <div className="section-heading">
           <div><span className="section-kicker">02</span><h3>فريق التنفيذ — بالترتيب: مهندسين، فنيين، مساعدين، عمال</h3></div>
-          <p>مسموح باختيار أكثر من فرد، أو اختيار "بدون" لأي دور غير موجود في العملية.</p>
+          <p>مسموح باختيار أكثر من فرد، أو اختيار "بدون" لأي دور غير موجود في العملية. الوظيفة حسب تاريخ تنفيذ الإنتاجية، وتنتقل الأسماء تلقائيًا عند تغيير التاريخ.</p>
         </div>
         <div className="picker-grid">
-          <PeoplePicker title="المهندسين" role="engineer" people={references.people} selected={team.engineer} onChange={(v) => setRole('engineer', v)} />
-          <PeoplePicker title="الفنيين" role="technician" people={references.people} selected={team.technician} onChange={(v) => setRole('technician', v)} />
-          <PeoplePicker title="المساعدين" role="assistant" people={references.people} selected={team.assistant} onChange={(v) => setRole('assistant', v)} />
-          <PeoplePicker title="العمال" role="worker" people={references.people} selected={team.worker} onChange={(v) => setRole('worker', v)} />
+          <PeoplePicker title="المهندسين" role="engineer" people={datedPeople} selected={team.engineer} onChange={(v) => setRole('engineer', v)} />
+          <PeoplePicker title="الفنيين" role="technician" people={datedPeople} selected={team.technician} onChange={(v) => setRole('technician', v)} />
+          <PeoplePicker title="المساعدين" role="assistant" people={datedPeople} selected={team.assistant} onChange={(v) => setRole('assistant', v)} />
+          <PeoplePicker title="العمال" role="worker" people={datedPeople} selected={team.worker} onChange={(v) => setRole('worker', v)} />
         </div>
       </section>
 
