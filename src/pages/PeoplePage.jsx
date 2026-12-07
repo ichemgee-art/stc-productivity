@@ -182,7 +182,7 @@ export default function PeoplePage({ role = 'engineer' }) {
                     <strong>{person.name}</strong>
                     <div>
                       <span className="role-badge">{roleLabels[role]}</span>
-                      <span className={`availability-dot ${person.active ? 'active' : ''}`}>{person.historical_role ? 'فترة سابقة' : person.active ? 'نشط' : 'معطل'}</span>
+                      <span className={`availability-dot ${person.active && !person.historical_role ? 'active' : ''}`}>{person.historical_role ? 'فترة سابقة' : person.active ? 'نشط' : 'معطل'}</span>
                     </div>
                   </div>
                 </div>
