@@ -9086,3 +9086,13 @@ input[type="number"]::-webkit-inner-spin-button{
  .audit-detail-table th,.audit-detail-table td{padding:8px 6px}
  .audit-financial-summary span{flex:1 1 120px}
 }
+
+/* Effective-dated promotions */
+.promotion-card-period{display:grid;gap:4px;margin:0 12px 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
+.promotion-card-period strong{font-size:12px}.promotion-card-period small{font-size:11px;color:var(--muted)}
+.promotion-role-pair{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+.promotion-role-pair>span{display:grid;gap:5px;flex:1}.promotion-role-pair small{font-size:12px;color:var(--muted)}.promotion-role-pair b{color:var(--text);font-size:15px}
+.promotion-preview{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px}
+.promotion-preview h4{margin:0;font-size:14px}.promotion-operation{border:1px solid var(--border);border-radius:10px;padding:9px 10px}
+.promotion-operation summary{font-size:12px;font-weight:800;cursor:pointer;padding:4px 0;line-height:1.8}
+.promotion-form .form-hint{line-height:1.8}.promotion-form .toggle-row{align-items:flex-start}
