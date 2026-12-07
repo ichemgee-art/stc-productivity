@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, BriefcaseBusiness, CalendarCheck2, CalendarX2, CircleDollarSign, MessageSquareText, Pencil, Plus, Ruler, Trash2 } from 'lucide-react'
+import { ArrowLeft, BriefcaseBusiness, CalendarCheck2, CalendarX2, CircleDollarSign, MessageSquareText, Pencil, Plus, Ruler, Trash2, TrendingUp } from 'lucide-react'
 import { appService } from '../services/appService'
 import { useCycle } from '../context/CycleContext'
 import { useAuth } from '../context/AuthContext'
@@ -10,6 +10,8 @@ import EmptyState from '../components/EmptyState'
 import PersonDetailsModal from '../components/PersonDetailsModal'
 import { useFeedback } from '../context/FeedbackContext'
 import PersonAvatar from '../components/PersonAvatar'
+import PromotionModal from '../components/PromotionModal'
+import { previousDay, promotionRoles } from '../lib/personPromotions'
 
 export default function PeoplePage({ role = 'engineer' }) {
   const { monthKey, selectedCycle } = useCycle()
@@ -18,6 +20,7 @@ export default function PeoplePage({ role = 'engineer' }) {
   const feedback = useFeedback()
   const [editing, setEditing] = useState(null)
   const [details, setDetails] = useState(null)
+  const [promoting,setPromoting]=useState(null)
 
   const statsQuery = useQuery({
     queryKey: ['cycle-data', 'people-stats', monthKey, role],
@@ -47,7 +50,7 @@ export default function PeoplePage({ role = 'engineer' }) {
       notesMap.set(note.person_id, current)
     })
 
-    ;(attendanceQuery.data || []).forEach((row) => {
+    ;(attendanceQuery.data || []).filter(row=>row.role===role).forEach((row) => {
       const current = attendanceMap.get(row.person_id) || []
       current.push(row)
       attendanceMap.set(row.person_id, current)
@@ -94,7 +97,7 @@ export default function PeoplePage({ role = 'engineer' }) {
         notes_count: noteCandidates.length,
       }
     })
-  }, [statsQuery.data, notesQuery.data, attendanceQuery.data, peopleQuery.data])
+  }, [statsQuery.data, notesQuery.data, attendanceQuery.data, peopleQuery.data, role])
 
   const refreshPeople = async () => {
     await queryClient.invalidateQueries({ queryKey: ['people'] })
@@ -179,19 +182,24 @@ export default function PeoplePage({ role = 'engineer' }) {
                     <strong>{person.name}</strong>
                     <div>
                       <span className="role-badge">{roleLabels[role]}</span>
-                      <span className={`availability-dot ${person.active ? 'active' : ''}`}>{person.active ? 'نشط' : 'معطل'}</span>
+                      <span className={`availability-dot ${person.active ? 'active' : ''}`}>{person.historical_role ? 'فترة سابقة' : person.active ? 'نشط' : 'معطل'}</span>
                     </div>
                   </div>
                 </div>
 
-                {permissions.canManagePeople ? (
+                {permissions.canManagePeople && !person.historical_role ? (
                   <div className="card-head-actions person-card-admin-actions" aria-label="إدارة الشخص">
+                    {person.active && promotionRoles.indexOf(person.current_role||person.role)<promotionRoles.length-1 && <button className="icon-btn small" type="button" title="ترقية الموظف" aria-label="ترقية الموظف" onClick={()=>setPromoting(person)}><TrendingUp size={17}/></button>}
                     <button className="icon-btn small" title="تعديل البيانات" aria-label="تعديل البيانات" onClick={() => setEditing(person)}><Pencil size={15} /></button>
                     <button className="icon-btn small danger" title="حذف الاسم" aria-label="حذف الاسم" onClick={() => removePerson(person)}><Trash2 size={15} /></button>
                   </div>
                 ) : null}
               </header>
 
+              {person.role_history?.length>0 && <section className="promotion-card-period">
+                <strong>{person.historical_role ? 'الدور السابق · تمت الترقية إلى '+roleLabels[person.current_role] : 'الدور الحالي · تمت الترقية'}</strong>
+                <small>{person.role_start ? 'من '+date(person.role_start) : 'الفترة السابقة'}{person.role_end_exclusive ? ' حتى '+date(previousDay(person.role_end_exclusive)) : ' فصاعدًا'}</small>
+              </section>}
               <section className={`person-earnings-hero ${hasEngineerZeroDues ? 'is-zero-engineer' : ''}`}>
                 <div className="person-earnings-hero__icon"><CircleDollarSign size={21} /></div>
                 <div className="person-earnings-hero__copy">
@@ -278,6 +286,7 @@ export default function PeoplePage({ role = 'engineer' }) {
         {editing ? <PersonForm person={editing} saving={saveMutation.isPending} onSave={(payload) => saveMutation.mutateAsync(payload)} /> : null}
       </Modal>
 
+      {promoting && <PromotionModal key={promoting.id} person={promoting} onClose={()=>setPromoting(null)}/>}
       <PersonDetailsModal person={details} selectedCycle={selectedCycle} monthKey={monthKey} onClose={() => setDetails(null)} />
     </div>
   )
