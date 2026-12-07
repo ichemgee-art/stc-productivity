@@ -96,16 +96,18 @@ function aggregatePeople(rows) {
       person_id: row.person_id,
       person_name: row.person_name,
       role: row.role,
+      roles: new Set(),
       submissions: new Set(),
       meters: 0,
       earnings: 0,
     }
+    current.roles.add(row.role)
     current.submissions.add(row.submission_id)
     current.meters += Number(row.meters || 0)
     current.earnings += Number(row.share_amount || 0)
     map.set(row.person_id, current)
   })
-  return [...map.values()].map((row) => ({ ...row, tasks: row.submissions.size }))
+  return [...map.values()].map((row) => ({ ...row, role_label:[...row.roles].map(r=>roleLabels[r]||r).join(' / '), tasks: row.submissions.size }))
 }
 
 function median(values) {
@@ -421,7 +423,7 @@ export default function DashboardPage() {
       name: 'أداء الأفراد',
       rows: view.people.map((row) => ({
         'الاسم': row.person_name || '—',
-        'الدور': roleLabels[row.role] || row.role || '—',
+        'الدور': row.role_label || roleLabels[row.role] || row.role || '—',
         'عدد العمليات': Number(row.tasks || 0),
         'الأمتار': Number(row.meters || 0),
         'المستحقات': Number(row.earnings || 0),
@@ -444,7 +446,7 @@ export default function DashboardPage() {
       name: 'الحضور والغياب',
       rows: (query.data?.currentAttendance || []).map((row) => ({
         'الاسم': row.person_name || '—',
-        'الدور': roleLabels[row.role] || row.role || '—',
+        'الدور': row.role_label || roleLabels[row.role] || row.role || '—',
         'التاريخ': date(row.attendance_date),
         'الحالة': row.status === 'present' ? 'حاضر' : row.status === 'absent' ? 'غياب' : 'قادم',
         'نوع الغياب': row.absence_type === 'excused' ? 'بإذن' : row.absence_type === 'unexcused' ? 'بدون إذن' : '—',
@@ -636,7 +638,7 @@ export default function DashboardPage() {
             {topPeople.map((person, index) => (
               <div className="management-person-row" key={person.person_id}>
                 <span className="rank-number">{String(index + 1).padStart(2, '0')}</span>
-                <div><strong>{person.person_name}</strong><small>{roleLabels[person.role] || person.role} · {number(person.tasks)} عملية · {number(person.meters)} م</small></div>
+                <div><strong>{person.person_name}</strong><small>{person.role_label || roleLabels[person.role] || person.role} · {number(person.tasks)} عملية · {number(person.meters)} م</small></div>
                 <b>{money(person.earnings)}</b>
               </div>
             ))}
