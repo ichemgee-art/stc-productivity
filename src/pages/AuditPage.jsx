@@ -56,7 +56,8 @@ const fmtTime = (value) => {
   try {
     return new Intl.DateTimeFormat('ar-EG', {
       dateStyle: 'medium',
-      timeStyle: 'short',
+      timeStyle: 'medium',
+      timeZone: 'Africa/Cairo',
     }).format(new Date(value))
   } catch {
     return value
@@ -143,6 +144,143 @@ function eventSummary(row) {
   return row.entity_id || '—'
 }
 
+
+function snapshots(row) {
+  const d = row.details || {}
+  if (row.action === 'create') return { before: null, after: d.after_full || d.after || d, beforePeople: [], afterPeople: d.after_people }
+  if (row.action === 'delete') return { before: d.submission || d.before, after: null, beforePeople: d.people ?? d.before_people, afterPeople: [] }
+  if (row.action === 'update') return { before: d.before, after: d.after_full || d.after, beforePeople: d.before_people, afterPeople: d.after_people }
+  return null
+}
+
+function cents(value) {
+  if (value == null || value === '' || !Number.isFinite(Number(value))) return null
+  return Math.round(Number(value) * 100)
+}
+
+function financialChanges(before, after) {
+  if (!Array.isArray(before) || !Array.isArray(after)) return null
+  const index = (items) => {
+    const map = new Map()
+    for (const item of items) {
+      if (!item?.person_id) continue
+      const prev = map.get(item.person_id)
+      const amount = cents(item.share_amount)
+      map.set(item.person_id, {
+        amount: amount === null || (prev && prev.amount === null) ? null : (prev?.amount ?? 0) + amount,
+        roles: [...new Set([...(prev?.roles || []), item.role].filter(Boolean))],
+        name: item.person_name || item.name || prev?.name || '',
+      })
+    }
+    return map
+  }
+  const b = index(before), a = index(after)
+  return [...new Set([...b.keys(), ...a.keys()])].map((id) => {
+    const old = b.get(id), next = a.get(id)
+    const oldAmount = old ? old.amount : 0
+    const newAmount = next ? next.amount : 0
+    return { id, old, next, before: oldAmount, after: newAmount, delta: oldAmount === null || newAmount === null ? null : newAmount - oldAmount }
+  })
+}
+
+function snapshotContext(rows) {
+  const contexts = new Map(), latest = new Map()
+  for (const row of [...rows].sort((a,b) => Number(a.id) - Number(b.id))) {
+    if (row.entity_type !== 'submission') continue
+    const s = snapshots(row)
+    if (s) {
+      contexts.set(row.id, { source: s.after || s.before, people: s.after ? s.afterPeople : s.beforePeople, related: false })
+      if (s.after) latest.set(row.entity_id, { source: s.after, people: s.afterPeople })
+      else latest.delete(row.entity_id)
+    } else if (row.action === 'restore') {
+      latest.delete(row.entity_id)
+    } else if (latest.has(row.entity_id)) {
+      contexts.set(row.id, { ...latest.get(row.entity_id), related: true })
+    }
+  }
+  return contexts
+}
+
+const amountText = (v) => v === null ? 'غير مسجل' : money(v / 100)
+const signedAmount = (v) => v === null ? 'غير مسجل' : (v > 0 ? '+' : v < 0 ? '−' : '') + money(Math.abs(v) / 100)
+const deltaClass = (v) => v > 0 ? 'audit-positive' : v < 0 ? 'audit-negative' : ''
+
+function FinancialDetails({ entries, names }) {
+  if (!entries) return <p className="audit-detail-note">لا تتوفر لقطة الأشخاص قبل وبعد كاملة لهذا الحدث؛ لا يمكن تحديد فروق المستحقات بدقة.</p>
+  const changed = entries.filter((x) => !x.old || !x.next || x.delta === null || x.delta !== 0 || x.old.roles.join(',') !== x.next.roles.join(','))
+  const known = entries.filter((x) => x.delta !== null)
+  const unknown = known.length !== entries.length
+  const plus = known.reduce((sum,x) => sum + Math.max(0,x.delta),0)
+  const minus = known.reduce((sum,x) => sum + Math.min(0,x.delta),0)
+  return (
+    <div className="audit-financial-details">
+      <h4>تأثير العملية على مستحقات الأشخاص</h4>
+      <div className="audit-financial-summary">
+        <span>الزيادات <b className="audit-positive">{signedAmount(plus)}</b></span>
+        <span>التخفيضات <b className="audit-negative">{signedAmount(minus)}</b></span>
+        <span>الصافي {unknown ? 'المعلوم' : ''} <b className={deltaClass(plus+minus)}>{signedAmount(plus+minus)}</b></span>
+      </div>
+      {unknown && <p className="audit-detail-note">بعض القيم غير مسجلة؛ الإجماليات تشمل الفروق المعروفة فقط.</p>}
+      {!changed.length && <p className="audit-detail-note">لا يوجد تغيير في المستحقات أو الأشخاص المسجلين.</p>}
+      {!!entries.length && (
+        <div className="audit-table-scroll">
+          <table className="audit-detail-table">
+            <thead><tr><th>الشخص / الدور</th><th>قبل</th><th>بعد</th><th>الفرق</th></tr></thead>
+            <tbody>{entries.map((x) => <tr key={x.id}>
+              <td><strong>{x.next?.name || x.old?.name || names.get(x.id) || 'شخص غير معروف'}</strong>
+                <small>{(x.next || x.old).roles.map((r) => roleLabels[r] || r).join('، ')}{!x.old ? ' · أُضيف' : !x.next ? ' · أُزيل' : ''}</small>
+              </td>
+              <td>{x.old ? amountText(x.before) : 'غير مشارك (0)'}</td>
+              <td>{x.next ? amountText(x.after) : 'غير مشارك (0)'}</td>
+              <td className={deltaClass(x.delta)}><b>{signedAmount(x.delta)}</b></td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      )}
+      <p className="audit-detail-note">الفروق تخص مستحقات هذه العملية وقت الحدث، وليست مبالغ تم صرفها. الأسماء غير المحفوظة في اللقطة تُقرأ من دليل الأشخاص الحالي.</p>
+    </div>
+  )
+}
+
+function SubmissionDetails({ row, context, names, changes }) {
+  const d = row.details || {}, s = snapshots(row), source = context?.source
+  const operationFields = [
+    ['work_date','تاريخ الإنتاجية',date], ['project_name_snapshot','المشروع'], ['section_name_snapshot','القطاع'],
+    ['meters','الأمتار',number], ['price_per_meter','سعر المتر',money], ['total','إجمالي العملية',money],
+    ['engineer_names_snapshot','المهندسون'], ['technician_names_snapshot','الفنيون'],
+    ['assistant_names_snapshot','المساعدون'], ['worker_names_snapshot','العمال'],
+    ['review_status','المراجعة',(v) => v === 'reviewed' ? 'تمت المراجعة' : v === 'not_reviewed' ? 'لم تتم المراجعة' : v],
+  ]
+  const get = (obj,key) => obj?.[key] ?? (key === 'project_name_snapshot' ? obj?.project : key === 'section_name_snapshot' ? obj?.section : undefined)
+  const format = (v,fmt) => v === undefined || v === null ? 'غير مسجل' : v === '' ? 'فارغ' : fmt ? fmt(v) : String(v)
+  const fields = s ? operationFields.filter(([key]) => {
+    const b = get(s.before,key), a = get(s.after,key)
+    return row.action === 'update' ? b !== undefined && a !== undefined && normalize(b) !== normalize(a) : b !== undefined || a !== undefined
+  }).map(([key,label,fmt]) => ({
+    label, before: row.action === 'create' ? 'غير موجود' : format(get(s.before,key),fmt),
+    after: row.action === 'delete' ? 'محذوف' : format(get(s.after,key),fmt),
+  })) : changes
+  const entries = s ? financialChanges(s.beforePeople,s.afterPeople) : null
+  const note = row.action === 'delete' ? d.note : d.after_note
+  return <div className="audit-operation-details">
+    <div className="audit-operation-context">
+      <span>المشروع <b>{get(source,'project_name_snapshot') || 'غير مسجل'}</b></span>
+      <span>القطاع <b>{get(source,'section_name_snapshot') || 'غير مسجل'}</b></span>
+      <span>تاريخ الإنتاجية <b>{source?.work_date ? date(source.work_date) : 'غير مسجل'}</b></span>
+    </div>
+    {context?.related && <p className="audit-detail-note">بيانات تعريف العملية من آخر لقطة سابقة متاحة في السجل.</p>}
+    {row.action === 'update' && <p className="audit-detail-note">{fields.length ? 'تم تعديل البيانات الموضحة أدناه.' : 'لا توجد فروق في الحقول المعروفة.'} {entries?.some(x => !x.old || !x.next) ? 'تغيرت قائمة الأشخاص المشاركين.' : ''}</p>}
+    {!!fields.length && <div className="audit-table-scroll"><table className="audit-detail-table">
+      <thead><tr><th>البيان</th><th>قبل</th><th>بعد</th></tr></thead>
+      <tbody>{fields.map((item) => <tr key={item.label}><td><strong>{item.label}</strong></td><td>{String(item.before)}</td><td>{String(item.after)}</td></tr>)}</tbody>
+    </table></div>}
+    {s && <FinancialDetails entries={entries} names={names}/>}
+    {s && note !== undefined && note !== null && note !== '' && <div className="audit-note-text"><strong>الملاحظة {row.action === 'delete' ? 'قبل الحذف' : 'بعد الحدث'}:</strong> {note}</div>}
+    {!s && ['review_status','update_note','update_notes'].includes(row.action) && <p className="audit-detail-note">هذا الحدث يخص المراجعة أو الملاحظة؛ لا يتضمن تعديلًا ماليًا مسجلًا.</p>}
+    {!s && !fields.length && <p className="audit-detail-note">لا توجد تفاصيل قبل وبعد محفوظة لهذا الحدث.</p>}
+  </div>
+}
+
 function hasNewerBlockingEvent(row, rows) {
   const relevant = row.action === 'update'
     ? new Set(['update', 'delete', 'restore'])
@@ -180,11 +318,19 @@ export default function AuditPage() {
   const [action, setAction] = useSessionState('page:audit:action', '')
   const [entity, setEntity] = useSessionState('page:audit:entity', '')
   const [actor, setActor] = useSessionState('page:audit:actor', '')
+  const [fromDate, setFromDate] = useSessionState('page:audit:from', '')
+  const [toDate, setToDate] = useSessionState('page:audit:to', '')
+  const [person, setPerson] = useSessionState('page:audit:person', '')
+  const [financialOnly, setFinancialOnly] = useSessionState('page:audit:financial', false)
+  const [visibleCount, setVisibleCount] = useState(40)
 
   const query = useQuery({
     queryKey: ['audit-log'],
     queryFn: () => appService.auditEntries(),
   })
+
+  const referencesQuery = useQuery({ queryKey: ['audit-people-reference'], queryFn: () => appService.references(), staleTime: 60000 })
+  const names = useMemo(() => new Map((referencesQuery.data?.people || []).map(p => [p.id,p.name])), [referencesQuery.data])
 
   const restoreMutation = useMutation({
     mutationFn: appService.restoreAuditEvent,
@@ -197,6 +343,7 @@ export default function AuditPage() {
   })
 
   const rows = query.data || []
+  const contexts = useMemo(() => snapshotContext(rows), [rows])
   const restoredIds = useMemo(() => new Set(
     rows
       .filter((row) => row.action === 'restore' && row.details?.original_audit_id != null)
@@ -212,9 +359,16 @@ export default function AuditPage() {
     if (action && row.action !== action) return false
     if (entity && row.entity_type !== entity) return false
     if (actor && row.user_id !== actor) return false
-    if (!smartIncludes(queryText, row.actor_name, actionLabels[row.action], entityLabels[row.entity_type], eventSummary(row), JSON.stringify(row.details || {}))) return false
+    const day = new Intl.DateTimeFormat('en-CA', {year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Africa/Cairo'}).format(new Date(row.occurred_at))
+    if (fromDate && day < fromDate || toDate && day > toDate) return false
+    const s = row.entity_type === 'submission' ? snapshots(row) : null
+    const context = contexts.get(row.id)
+    const participants = [...(Array.isArray(s?.beforePeople) ? s.beforePeople : []), ...(Array.isArray(s?.afterPeople) ? s.afterPeople : []), ...(Array.isArray(context?.people) ? context.people : [])]
+    if (person && !participants.some(p => p.person_id === person)) return false
+    if (financialOnly && (!s || !financialChanges(s.beforePeople,s.afterPeople)?.some(x => x.delta !== null && x.delta !== 0))) return false
+    if (!smartIncludes(queryText, row.actor_name, actionLabels[row.action], entityLabels[row.entity_type], eventSummary(row), JSON.stringify(row.details || {}), JSON.stringify(context?.source || {}), participants.map(p => names.get(p.person_id)))) return false
     return true
-  }), [rows, action, entity, actor, queryText])
+  }), [rows, action, entity, actor, queryText, fromDate, toDate, person, financialOnly, contexts, names])
 
   const restore = async (row) => {
     const accepted = await feedback.confirm({
@@ -258,11 +412,18 @@ export default function AuditPage() {
             <option value="">كل المستخدمين</option>
             {actors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
+          <select aria-label="الشخص المتأثر" value={person} onChange={e => setPerson(e.target.value)}>
+            <option value="">كل الأشخاص المتأثرين</option>
+            {[...names].sort((a,b)=>a[1].localeCompare(b[1],'ar')).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          <label className="audit-filter-date">من <input type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/></label>
+          <label className="audit-filter-date">إلى <input type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></label>
+          <label className="audit-filter-financial"><input type="checkbox" checked={financialOnly} onChange={e=>setFinancialOnly(e.target.checked)}/> التغييرات المالية فقط</label>
           <span className="audit-count">{filtered.length} حدث</span>
         </div>
 
         <div className="audit-list">
-          {filtered.map((row) => {
+          {filtered.slice(0, visibleCount).map((row) => {
             const changes = changeRows(row)
             const restored = restoredIds.has(String(row.id))
             const reversible = canRestore(row, restoredIds, rows)
@@ -285,11 +446,11 @@ export default function AuditPage() {
                     </div>
                     <div className="audit-event__meta">
                       <span><UserRound size={14} /> {row.actor_name || 'System'}{row.actor_role ? ` · ${roleLabels[row.actor_role] || row.actor_role}` : ''}</span>
-                      <span><Clock3 size={14} /> {fmtTime(row.occurred_at)}</span>
+                      <span><Clock3 size={14} /> {fmtTime(row.occurred_at)} · القاهرة</span>
                     </div>
                   </div>
 
-                  {changes.length ? (
+                  {row.entity_type === 'submission' ? <SubmissionDetails row={row} context={contexts.get(row.id)} names={names} changes={changes} /> : changes.length ? (
                     <div className="audit-diff-grid">
                       {changes.map((item) => (
                         <div className="audit-diff" key={item.label}>
@@ -314,6 +475,7 @@ export default function AuditPage() {
               </article>
             )
           })}
+          {filtered.length > visibleCount && <button className="btn btn-ghost" type="button" onClick={()=>setVisibleCount(v=>v+40)}>عرض 40 حدثًا إضافيًا ({Math.min(visibleCount,filtered.length)} من {filtered.length})</button>}
           {!filtered.length ? <EmptyState title="لا توجد أحداث مطابقة للفلاتر" /> : null}
         </div>
       </section>
