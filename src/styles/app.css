@@ -9047,3 +9047,42 @@ input[type="number"]::-webkit-inner-spin-button{
   font-weight:900;
   white-space:nowrap;
 }
+
+/* Detailed, readable audit events */
+.audit-list{gap:12px}
+.audit-event{padding:16px 0}
+.audit-event__top p{font-size:13px}
+.audit-event__title strong{font-size:14px}
+.audit-event__meta span{font-size:12px;color:var(--text)}
+.audit-event__title>span:last-child{font-size:11px}
+.audit-operation-details{margin-top:13px;display:grid;gap:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.audit-operation-context{display:flex;flex-wrap:wrap;gap:12px 24px;padding-bottom:11px;border-bottom:1px solid var(--border)}
+.audit-operation-context span{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted)}
+.audit-operation-context b{font-size:13px;color:var(--text)}
+.audit-detail-note{margin:0;color:var(--muted);font-size:12px;line-height:1.75;overflow-wrap:anywhere}
+.audit-table-scroll{overflow-x:auto;max-width:100%}
+.audit-detail-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.8;text-align:start;color:var(--text)}
+.audit-detail-table th,.audit-detail-table td{padding:10px 9px;text-align:start;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere;white-space:pre-wrap}
+.audit-detail-table th{background:var(--surface-2);font-weight:800}
+.audit-detail-table td:first-child{min-width:120px}
+.audit-detail-table td small{display:block;font-size:11px;color:var(--muted)}
+.audit-financial-details{display:grid;gap:10px}
+.audit-financial-details h4{margin:0;font-size:14px;color:var(--text)}
+.audit-financial-summary{display:flex;flex-wrap:wrap;gap:9px}
+.audit-financial-summary span{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:9px;font-size:12px;background:var(--surface-2);color:var(--text)}
+.audit-positive{color:var(--success)!important}
+.audit-negative{color:var(--danger)!important}
+.audit-note-text{padding:10px 12px;border-radius:9px;background:var(--surface-2);color:var(--text);font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.audit-filter-date,.audit-filter-financial{display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap}
+.audit-filter-date input{min-width:125px}
+.audit-filter-financial input{width:16px;height:16px;accent-color:var(--brand-navy)}
+.audit-filters{flex-wrap:wrap}
+.audit-list>.btn{justify-self:center;margin:12px 0}
+@media(max-width:760px){
+ .audit-event{grid-template-columns:26px minmax(0,1fr);gap:6px}
+ .audit-event__top{flex-direction:column;gap:8px}
+ .audit-event__meta span{white-space:normal}
+ .audit-operation-details{padding:10px}
+ .audit-detail-table th,.audit-detail-table td{padding:8px 6px}
+ .audit-financial-summary span{flex:1 1 120px}
+}
