@@ -1,4 +1,5 @@
 import { fetchAll, supabase, unwrap } from './serviceUtils'
+import { roleHistoryMap, rolePeriods } from '../lib/personPromotions'
 
 export const peopleService = {
   async cyclePersonOperations(start, end) {
@@ -41,13 +42,26 @@ export const peopleService = {
   },
 
   async people(role) {
-    return fetchAll((from, to) => supabase
-      .from('people')
-      .select('id,name,role,active')
-      .eq('role', role)
-      .order('active', { ascending: false })
-      .order('name')
-      .range(from, to))
+    const [people, history] = await Promise.all([
+      fetchAll((from,to)=>supabase.from('people').select('id,name,role,active').order('active',{ascending:false}).order('name').order('id').range(from,to)),
+      fetchAll((from,to)=>supabase.from('person_role_promotions').select('id,person_id,effective_on,old_role,new_role,recorded_at').order('id').range(from,to)),
+    ])
+    const byPerson=roleHistoryMap(history)
+    return people.flatMap(person=>{
+      const events=byPerson.get(person.id)||[]
+      const periods=rolePeriods(person,events)
+      const period=periods.find(p=>p.role===role)
+      if(!period) return []
+      return [{...person,role,current_role:person.role,historical_role:person.role!==role,role_start:period.start,role_end_exclusive:period.endExclusive,role_history:events}]
+    })
+  },
+
+  async previewPromotion({ personId, newRole, effectiveOn }) {
+    return unwrap(await supabase.rpc('person_promotion_preview',{p_person_id:personId,p_new_role:newRole,p_effective_on:effectiveOn}))
+  },
+
+  async applyPromotion({ personId, newRole, effectiveOn, token }) {
+    return unwrap(await supabase.rpc('apply_person_promotion',{p_person_id:personId,p_new_role:newRole,p_effective_on:effectiveOn,p_preview_token:token}))
   },
 
   async savePerson({ id = null, name, role, active = true }) {
