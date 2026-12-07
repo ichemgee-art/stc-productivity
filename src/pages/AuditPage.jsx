@@ -64,6 +64,12 @@ const fmtTime = (value) => {
   }
 }
 
+const cairoDay = { format(value) {
+  const parts = new Intl.DateTimeFormat('en-CA', {year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Africa/Cairo'}).formatToParts(value)
+  const part = (type) => parts.find(p => p.type === type)?.value || ''
+  return [part('year'), part('month'), part('day')].join('-')
+} }
+
 const normalize = (value) => value == null ? '' : String(value)
 
 function readValue(obj, key) {
@@ -159,7 +165,7 @@ function cents(value) {
 }
 
 function financialChanges(before, after) {
-  if (!Array.isArray(before) || !Array.isArray(after)) return null
+  if (!Array.isArray(before) || !Array.isArray(after) || [...before,...after].some(x => !x?.person_id)) return null
   const index = (items) => {
     const map = new Map()
     for (const item of items) {
@@ -197,6 +203,9 @@ function snapshotContext(rows) {
     } else if (latest.has(row.entity_id)) {
       contexts.set(row.id, { ...latest.get(row.entity_id), related: true })
     }
+    if (!contexts.get(row.id)?.source && row.current_submission_context) {
+      contexts.set(row.id, { source: row.current_submission_context, people: row.current_submission_context.submission_people, current: true })
+    }
   }
   return contexts
 }
@@ -228,7 +237,7 @@ function FinancialDetails({ entries, names }) {
             <thead><tr><th>الشخص / الدور</th><th>قبل</th><th>بعد</th><th>الفرق</th></tr></thead>
             <tbody>{entries.map((x) => <tr key={x.id}>
               <td><strong>{x.next?.name || x.old?.name || names.get(x.id) || 'شخص غير معروف'}</strong>
-                <small>{(x.next || x.old).roles.map((r) => roleLabels[r] || r).join('، ')}{!x.old ? ' · أُضيف' : !x.next ? ' · أُزيل' : ''}</small>
+                <small>{x.old && x.next && x.old.roles.join(',') !== x.next.roles.join(',') ? x.old.roles.map(r=>roleLabels[r]||r).join('، ') + ' ← ' + x.next.roles.map(r=>roleLabels[r]||r).join('، ') : (x.next || x.old).roles.map((r) => roleLabels[r] || r).join('، ')}{!x.old ? ' · أُضيف' : !x.next ? ' · أُزيل' : ''}</small>
               </td>
               <td>{x.old ? amountText(x.before) : 'غير مشارك (0)'}</td>
               <td>{x.next ? amountText(x.after) : 'غير مشارك (0)'}</td>
@@ -260,6 +269,7 @@ function SubmissionDetails({ row, context, names, changes }) {
     label, before: row.action === 'create' ? 'غير موجود' : format(get(s.before,key),fmt),
     after: row.action === 'delete' ? 'محذوف' : format(get(s.after,key),fmt),
   })) : changes
+  if (s && row.action === "update" && d.before_note != null && d.after_note != null && d.before_note !== d.after_note) fields.push({label:"الملاحظة",before:d.before_note || "فارغ",after:d.after_note || "فارغ"})
   const entries = s ? financialChanges(s.beforePeople,s.afterPeople) : null
   const note = row.action === 'delete' ? d.note : d.after_note
   return <div className="audit-operation-details">
@@ -269,6 +279,7 @@ function SubmissionDetails({ row, context, names, changes }) {
       <span>تاريخ الإنتاجية <b>{source?.work_date ? date(source.work_date) : 'غير مسجل'}</b></span>
     </div>
     {context?.related && <p className="audit-detail-note">بيانات تعريف العملية من آخر لقطة سابقة متاحة في السجل.</p>}
+    {context?.current && <p className="audit-detail-note">بيانات تعريف العملية من سجلها الحالي لعدم توفر لقطة تاريخية؛ لا تثبت المشاركين وقت التعديل.</p>}
     {row.action === 'update' && <p className="audit-detail-note">{fields.length ? 'تم تعديل البيانات الموضحة أدناه.' : 'لا توجد فروق في الحقول المعروفة.'} {entries?.some(x => !x.old || !x.next) ? 'تغيرت قائمة الأشخاص المشاركين.' : ''}</p>}
     {!!fields.length && <div className="audit-table-scroll"><table className="audit-detail-table">
       <thead><tr><th>البيان</th><th>قبل</th><th>بعد</th></tr></thead>
@@ -359,7 +370,7 @@ export default function AuditPage() {
     if (action && row.action !== action) return false
     if (entity && row.entity_type !== entity) return false
     if (actor && row.user_id !== actor) return false
-    const day = new Intl.DateTimeFormat('en-CA', {year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Africa/Cairo'}).format(new Date(row.occurred_at))
+    const day = cairoDay.format(new Date(row.occurred_at))
     if (fromDate && day < fromDate || toDate && day > toDate) return false
     const s = row.entity_type === 'submission' ? snapshots(row) : null
     const context = contexts.get(row.id)
