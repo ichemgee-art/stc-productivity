@@ -109,15 +109,17 @@ export const systemService = {
   },
 
   async references() {
-    const [people, sections, projects, rules, businessToday] = await Promise.all([
+    const [people, sections, projects, rules, businessToday, roleHistory] = await Promise.all([
       fetchAll((from, to) => supabase.from('people').select('id,name,role,active').order('role').order('name').range(from, to)),
       fetchAll((from, to) => supabase.from('sections').select('id,name,price_per_meter,active').order('name').range(from, to)),
       fetchAll((from, to) => supabase.from('projects').select('id,name,active,created_at').order('name').range(from, to)),
       supabase.from('system_state').select('tech_share,assistant_share,worker_rate_per_meter').eq('id', 1).single(),
       supabase.rpc('business_today'),
+      fetchAll((from,to)=>supabase.from('person_role_promotions').select('id,person_id,effective_on,old_role,new_role').order('id').range(from,to)),
     ])
     return {
       people,
+      roleHistory,
       sections,
       projects,
       rules: unwrap(rules),
