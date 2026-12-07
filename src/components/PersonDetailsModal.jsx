@@ -8,6 +8,7 @@ import EmptyState from './EmptyState'
 import ExportButtons from './ExportButtons'
 import { smartIncludes } from '../lib/smartSearch'
 import PersonAvatar from './PersonAvatar'
+import { previousDay } from '../lib/personPromotions'
 
 const statusLabel = (row) => row.status === 'present' ? (row.is_friday ? 'حاضر (جمعة)' : 'حاضر') : row.status === 'absent' ? 'غياب' : 'قادم'
 const absenceLabel = (type) => type === 'excused' ? 'غياب بإذن' : type === 'unexcused' ? 'غياب بدون إذن' : '—'
@@ -23,15 +24,15 @@ export default function PersonDetailsModal({ person, selectedCycle, monthKey, on
   const [toDate, setToDate] = useState('')
 
   const query = useQuery({
-    queryKey: ['person-full-details', person?.id, monthKey],
+    queryKey: ['person-full-details', person?.id, person?.role, monthKey],
     queryFn: async () => {
       const [operations, attendance] = await Promise.all([
         appService.personOperations(person.id, selectedCycle.cycle_start, selectedCycle.cycle_end),
         appService.attendance(monthKey),
       ])
       return {
-        operations,
-        attendance: attendance.filter((row) => row.person_id === person.id),
+        operations: operations.filter(row=>row.role===person.role),
+        attendance: attendance.filter((row) => row.person_id === person.id && row.role===person.role),
       }
     },
     enabled: Boolean(person && selectedCycle && monthKey),
@@ -147,7 +148,7 @@ export default function PersonDetailsModal({ person, selectedCycle, monthKey, on
                 <span className="hr-eyebrow">ملخص الموارد البشرية</span>
                 <h2>{person?.name}</h2>
                 <div className="hr-person-meta">
-                  <span>{roleLabels[person?.role] || person?.role || 'موظف'}</span>
+                  <span>{roleLabels[person?.role] || person?.role || 'موظف'}</span>{person?.role_history?.length>0 && <small>{person.role_start ? 'من '+date(person.role_start) : 'الفترة السابقة'}{person.role_end_exclusive ? ' حتى '+date(previousDay(person.role_end_exclusive)) : ' فصاعدًا'}</small>}
                   <span>{date(selectedCycle?.cycle_start)} — {date(selectedCycle?.cycle_end)}</span>
                 </div>
               </div>
