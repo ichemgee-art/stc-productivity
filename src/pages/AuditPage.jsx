@@ -16,6 +16,7 @@ const actionLabels = {
   update_note: 'تعديل ملاحظة',
   update_notes: 'تعديل ملاحظة قديم',
   restore: 'استرجاع',
+  promotion: 'ترقية موظف',
   absence_type: 'تغيير الغياب',
   attendance_note: 'ملاحظة حضور',
   set_active_cycle: 'تغيير الدورة الحالية',
@@ -131,6 +132,7 @@ function changeRows(row) {
 function eventSummary(row) {
   const d = row.details || {}
   const source = d.after_full || d.after || d.submission || d.before || d
+  if (row.action === 'promotion') return `${d.after?.name || d.before?.name || 'ترقية موظف'} · ${roleLabels[d.before?.role] || '—'} ← ${roleLabels[d.after?.role] || '—'} · السريان من ${date(d.effective_on)} (${d.affected_operations ?? 0} عملية)`
   if (row.action === 'restore') return `استرجاع التعديل رقم #${d.original_audit_id || '—'}`
   if (row.entity_type === 'auth_session') {
     if (row.action === 'sign_in') return 'دخل إلى النظام'
@@ -278,6 +280,7 @@ function SubmissionDetails({ row, context, names, changes }) {
       <span>القطاع <b>{get(source,'section_name_snapshot') || 'غير مسجل'}</b></span>
       <span>تاريخ الإنتاجية <b>{source?.work_date ? date(source.work_date) : 'غير مسجل'}</b></span>
     </div>
+    {d.promotion_id && <p className="audit-detail-note">إعادة توزيع بسبب ترقية موظف · تاريخ السريان {date(d.effective_on)} · ترقية رقم #{d.promotion_id}</p>}
     {context?.related && <p className="audit-detail-note">بيانات تعريف العملية من آخر لقطة سابقة متاحة في السجل.</p>}
     {context?.current && <p className="audit-detail-note">بيانات تعريف العملية من سجلها الحالي لعدم توفر لقطة تاريخية؛ لا تثبت المشاركين وقت التعديل.</p>}
     {row.action === 'update' && <p className="audit-detail-note">{fields.length ? 'تم تعديل البيانات الموضحة أدناه.' : 'لا توجد فروق في الحقول المعروفة.'} {entries?.some(x => !x.old || !x.next) ? 'تغيرت قائمة الأشخاص المشاركين.' : ''}</p>}
@@ -312,7 +315,7 @@ function hasNewerBlockingEvent(row, rows) {
 
 function canRestore(row, restoredIds, rows) {
   if (restoredIds.has(String(row.id))) return false
-  if (row.entity_type !== 'submission') return false
+  if (row.entity_type !== 'submission' || row.details?.promotion_id != null) return false
   if (hasNewerBlockingEvent(row, rows)) return false
   const d = row.details || {}
   if (row.action === 'update') return Boolean(d.before)
