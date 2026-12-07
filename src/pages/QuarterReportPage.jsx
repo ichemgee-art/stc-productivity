@@ -127,6 +127,7 @@ const aggregatePeople = (cyclesData) => {
         person_id: row.person_id,
         person_name: row.person_name,
         role: row.role,
+        roles: new Set(),
         meters: 0,
         earnings: 0,
         operations: new Set(),
@@ -134,6 +135,7 @@ const aggregatePeople = (cyclesData) => {
       }
       current.meters += Number(row.meters || 0)
       current.earnings += Number(row.share_amount || 0)
+      current.roles.add(row.role)
       current.operations.add(row.submission_id)
       const cycleCurrent = current.byCycle[cycle.monthKey] || { meters: 0, earnings: 0, operations: new Set() }
       cycleCurrent.meters += Number(row.meters || 0)
@@ -147,6 +149,7 @@ const aggregatePeople = (cyclesData) => {
   return [...map.values()]
     .map((row) => ({
       ...row,
+      role_label: [...row.roles].map(r=>roleLabels[r]||r).join(' / '),
       operationsCount: row.operations.size,
       byCycle: Object.fromEntries(Object.entries(row.byCycle).map(([monthKey, item]) => [
         monthKey,
@@ -354,7 +357,7 @@ export default function QuarterReportPage() {
           const attendanceSearchMatch = smartIncludes(
             filters.search,
             row.person_name,
-            roleLabels[row.role] || row.role,
+            row.role_label || roleLabels[row.role] || row.role,
             row.attendance_date,
             row.note,
             row.status === 'present' ? 'حاضر' : row.status === 'absent' ? 'غياب' : 'قادم',
@@ -529,7 +532,7 @@ export default function QuarterReportPage() {
       name: 'أداء الأفراد',
       rows: report.people.map((row) => ({
         'الاسم': row.person_name || '—',
-        'الدور': roleLabels[row.role] || row.role || '—',
+        'الدور': row.role_label || roleLabels[row.role] || row.role || '—',
         'العمليات': row.operationsCount,
         'الأمتار': row.meters,
         'المستحقات': row.earnings,
@@ -544,7 +547,7 @@ export default function QuarterReportPage() {
       rows: report.cyclesData.flatMap((cycle) => cycle.attendance.map((row) => ({
         'الدورة': monthName(cycle.monthKey),
         'الاسم': row.person_name || '—',
-        'الدور': roleLabels[row.role] || row.role || '—',
+        'الدور': row.role_label || roleLabels[row.role] || row.role || '—',
         'التاريخ': date(row.attendance_date),
         'الحالة': row.status === 'present' ? 'حاضر' : row.status === 'absent' ? 'غياب' : 'قادم',
         'نوع الغياب': row.absence_type === 'excused' ? 'بإذن' : row.absence_type === 'unexcused' ? 'بدون إذن' : '—',
@@ -806,7 +809,7 @@ export default function QuarterReportPage() {
               <article><span>أعلى دورة تنفيذًا</span><strong>{report.topCycle?.label || '—'}</strong><small>{report.topCycle ? `${number(report.topCycle.meters)} م · ${money(report.topCycle.revenue)}` : '—'}</small></article>
               <article><span>أعلى مشروع</span><strong>{report.topProject?.name || '—'}</strong><small>{report.topProject ? `${number(report.topProject.meters)} م · ${number(report.topProject.operations)} عملية` : '—'}</small></article>
               <article><span>أعلى قطاع</span><strong>{report.topSection?.name || '—'}</strong><small>{report.topSection ? `${number(report.topSection.meters)} م · ${number(report.topSection.operations)} عملية` : '—'}</small></article>
-              <article><span>أعلى مستحق فردي</span><strong>{report.topPerson?.person_name || '—'}</strong><small>{report.topPerson ? `${roleLabels[report.topPerson.role] || report.topPerson.role} · ${money(report.topPerson.earnings)}` : '—'}</small></article>
+              <article><span>أعلى مستحق فردي</span><strong>{report.topPerson?.person_name || '—'}</strong><small>{report.topPerson ? `${report.topPerson.role_label || roleLabels[report.topPerson.role] || report.topPerson.role} · ${money(report.topPerson.earnings)}` : '—'}</small></article>
             </section>
 
             <section className="report-section">
@@ -893,7 +896,7 @@ export default function QuarterReportPage() {
                   <tbody>
                     {report.people.map((row, index) => (
                       <tr key={row.person_id || `${row.person_name}-${row.role}`}>
-                        <td>{index + 1}</td><td className="strong-cell">{row.person_name}</td><td>{roleLabels[row.role] || row.role}</td>
+                        <td>{index + 1}</td><td className="strong-cell">{row.person_name}</td><td>{row.role_label || roleLabels[row.role] || row.role}</td>
                         <td>{number(row.operationsCount)}</td><td>{number(row.meters)}</td><td>{money(row.earnings)}</td>
                       </tr>
                     ))}
