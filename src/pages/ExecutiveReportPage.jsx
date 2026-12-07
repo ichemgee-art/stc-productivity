@@ -58,6 +58,7 @@ const aggregatePeople = (rows) => {
       id: key,
       name: row.person_name || '—',
       role: row.role,
+      roles: new Set(),
       meters: 0,
       earnings: 0,
       operations: new Set(),
@@ -66,6 +67,7 @@ const aggregatePeople = (rows) => {
     }
     current.meters += Number(row.meters || 0)
     current.earnings += Number(row.share_amount || 0)
+    current.roles.add(row.role)
     current.operations.add(row.submission_id)
     if (!current.firstDate || row.work_date < current.firstDate) current.firstDate = row.work_date
     if (!current.lastDate || row.work_date > current.lastDate) current.lastDate = row.work_date
@@ -73,7 +75,7 @@ const aggregatePeople = (rows) => {
   })
 
   return [...map.values()]
-    .map((row) => ({ ...row, operationsCount: row.operations.size }))
+    .map((row) => ({ ...row, role_label:[...row.roles].map(r=>roleLabels[r]||r).join(' / '), operationsCount: row.operations.size }))
     .sort((a, b) => b.earnings - a.earnings)
 }
 
@@ -417,7 +419,7 @@ export default function ExecutiveReportPage() {
       name: 'أداء الأفراد',
       rows: report.people.map((row) => ({
         'الاسم': row.name,
-        'الدور': roleLabels[row.role] || row.role || '—',
+        'الدور': row.role_label || roleLabels[row.role] || row.role || '—',
         'العمليات': row.operationsCount,
         'الأمتار': row.meters,
         'المستحقات': row.earnings,
@@ -742,7 +744,7 @@ export default function ExecutiveReportPage() {
                   {report.people.slice(0, 12).map((row, index) => (
                     <div key={row.id}>
                       <b>{index + 1}</b>
-                      <span><strong>{row.name}</strong><small>{roleLabels[row.role] || row.role} · {number(row.operationsCount)} عملية</small></span>
+                      <span><strong>{row.name}</strong><small>{row.role_label || roleLabels[row.role] || row.role} · {number(row.operationsCount)} عملية</small></span>
                       <em>{money(row.earnings)}</em>
                     </div>
                   ))}
@@ -758,7 +760,7 @@ export default function ExecutiveReportPage() {
                   <tbody>
                     {report.people.map((row, index) => (
                       <tr key={row.id}>
-                        <td>{index + 1}</td><td className="strong-cell">{row.name}</td><td>{roleLabels[row.role] || row.role}</td>
+                        <td>{index + 1}</td><td className="strong-cell">{row.name}</td><td>{row.role_label || roleLabels[row.role] || row.role}</td>
                         <td>{number(row.operationsCount)}</td><td>{number(row.meters)}</td><td>{money(row.earnings)}</td>
                         <td>{date(row.firstDate)}</td><td>{date(row.lastDate)}</td>
                       </tr>
