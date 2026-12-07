@@ -79,7 +79,7 @@ export const systemService = {
   },
 
   async auditEntries() {
-    const [logs, profiles] = await Promise.all([
+    const [logs, profiles, submissions] = await Promise.all([
       fetchAll((from, to) => supabase
         .from('audit_log')
         .select('*')
@@ -90,12 +90,17 @@ export const systemService = {
         .select('user_id,display_name,app_role')
         .order('user_id')
         .range(from, to)),
+      fetchAll((from,to) => supabase.from('submissions')
+        .select('id,work_date,project_name_snapshot,section_name_snapshot,submission_people(person_id,role)')
+        .order('id').range(from,to)).catch(() => []),
     ])
     const profileMap = new Map(profiles.map((row) => [row.user_id, row]))
+    const submissionMap = new Map(submissions.map((row) => [row.id,row]))
     return logs.map((row) => ({
       ...row,
-      actor_name: profileMap.get(row.user_id)?.display_name || 'System',
+      actor_name: profileMap.get(row.user_id)?.display_name || (row.user_id ? 'حساب غير معروف' : 'System'),
       actor_role: profileMap.get(row.user_id)?.app_role || null,
+      current_submission_context: row.entity_type === 'submission' ? submissionMap.get(row.entity_id) || null : null,
     }))
   },
 
