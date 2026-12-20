@@ -5,40 +5,49 @@ import { renderPdfPagesFromUrl } from './pdfPreview'
 
 const safeName = (value) => String(value || 'export').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80)
 
-const BRAND_LOGO_PATH = '/productivity-logo.png'
-const COMPANY_LOGO_PATH = '/stc-logo-hq.jpg'
-let brandLogosPromise
+// Exported documents use only the original, borderless STC company mark.
+const COMPANY_LOGO_PATH = '/stc-logo-clean.png'
+const COMPANY_LOGO_RATIO = 1300 / 453
+let companyLogoPromise
 
-const getBrandLogos = async () => {
-  if (!brandLogosPromise) {
-    brandLogosPromise = Promise.all([
-      { path: BRAND_LOGO_PATH, contentType: 'image/png', width: 44, height: 44, offsetX: 4, offsetY: 3, title: 'STC Productivity', description: 'STC Productivity System' },
-      { path: COMPANY_LOGO_PATH, contentType: 'image/jpeg', width: 92, height: 35, offsetX: 52, offsetY: 7, title: 'STC', description: 'Specialized Trading & Construction' },
-    ].map(async ({ path, ...metadata }) => {
-      try {
-        const response = await fetch(path)
-        if (!response.ok) return null
-        return { content: await response.blob(), ...metadata }
-      } catch {
-        return null
-      }
-    })).then((logos) => logos.filter(Boolean))
+const getCompanyLogo = async () => {
+  if (!companyLogoPromise) {
+    companyLogoPromise = fetch(COMPANY_LOGO_PATH)
+      .then((response) => {
+        if (!response.ok) throw new Error('تعذر تحميل لوجو STC')
+        return response.blob()
+      })
+      .catch((error) => {
+        companyLogoPromise = undefined
+        throw error
+      })
   }
-  return brandLogosPromise
+  return companyLogoPromise
 }
 
-const addLogosToExcelSheet = (sheet, logos) => {
-  if (!logos.length) return sheet
+const addLogoToExcelSheet = (sheet, logoBlob) => {
   const columnCount = Math.max(1, sheet?.columns?.length || 1)
+  const width = 120
   return {
     ...sheet,
+    // Reserve enough width for the company mark on the title row.
+    columns: sheet.columns?.map((column, index) =>
+      index === columnCount - 1 ? { ...column, width: Math.max(column.width || 0, 19) } : column
+    ),
     images: [
       ...(sheet.images || []),
-      ...logos.map((logo) => ({
-        ...logo,
+      {
+        content: logoBlob,
+        contentType: 'image/png',
+        width,
+        height: Math.round(width / COMPANY_LOGO_RATIO),
+        offsetX: 4,
+        offsetY: 1,
+        title: 'STC',
+        description: 'Specialized Trading & Construction',
         dpi: 96,
         anchor: { row: 1, column: columnCount },
-      })),
+      },
     ],
   }
 }
@@ -423,8 +432,8 @@ export async function exportExcel({ filename, sheets }) {
     ? workbookSheets
     : [buildStyledTableSheet({ name: 'البيانات', rows: [] }, 'Sheet1')]
 
-  const logos = await getBrandLogos()
-  const brandedOutput = output.map((sheet) => addLogosToExcelSheet(sheet, logos))
+  const logoBlob = await getCompanyLogo()
+  const brandedOutput = output.map((sheet) => addLogoToExcelSheet(sheet, logoBlob))
 
   await writeExcelFile(brandedOutput, {
     fontFamily: 'Arial',
@@ -450,8 +459,8 @@ export async function exportExecutiveExcel({
     dashboardName,
   }, names[index + 1]))
 
-  const logos = await getBrandLogos()
-  const brandedSheets = [dashboard, ...tableSheets].map((sheet) => addLogosToExcelSheet(sheet, logos))
+  const logoBlob = await getCompanyLogo()
+  const brandedSheets = [dashboard, ...tableSheets].map((sheet) => addLogoToExcelSheet(sheet, logoBlob))
 
   await writeExcelFile(brandedSheets, {
     fontFamily: 'Arial',
@@ -505,7 +514,6 @@ export async function exportTablePdf({ filename, sheets }) {
   const reportTitle = printableSheets.length === 1
     ? (printableSheets[0].name || safeName(filename))
     : safeName(filename)
-  const brandLogoUrl = `${window.location.origin}${BRAND_LOGO_PATH}`
   const companyLogoUrl = `${window.location.origin}${COMPANY_LOGO_PATH}`
   const reportCode = `STC-${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}`
 
@@ -540,7 +548,6 @@ export async function exportTablePdf({ filename, sheets }) {
             <p>${escapeHtml(sheet.subtitle || 'تقرير تشغيلي منظم صادر من STC Productivity System')}</p>
           </div>
           <div class="executive-logo-wrap">
-            <img class="executive-logo" src="${escapeHtml(brandLogoUrl)}" alt="STC Productivity" />
             <img class="executive-company-logo" src="${escapeHtml(companyLogoUrl)}" alt="STC Specialized Trading &amp; Construction" />
           </div>
         </header>
@@ -666,28 +673,19 @@ export async function exportTablePdf({ filename, sheets }) {
     }
 
     .executive-logo-wrap {
-      width: 152px;
-      flex: 0 0 152px;
+      width: 140px;
+      flex: 0 0 140px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 8px;
-      background: #FFFFFF;
-    }
-
-    .executive-logo {
-      display: block;
-      width: 48px;
-      height: 48px;
-      object-fit: contain;
+      padding: 0;
+      background: transparent;
     }
 
     .executive-company-logo {
       display: block;
-      width: 92px;
-      height: 42px;
+      width: 100%;
+      height: auto;
       object-fit: contain;
     }
 
@@ -1212,13 +1210,22 @@ export async function exportElementPdf(element, filename, { attachments = [] } =
   const pageHeight = pdf.internal.pageSize.getHeight()
   const margin = 7
   const usableWidth = pageWidth - margin * 2
+  const logo = new Uint8Array(await (await getCompanyLogo()).arrayBuffer())
+  const logoWidth = 40
+  const logoHeight = logoWidth / COMPANY_LOGO_RATIO
+  const contentTop = margin + logoHeight + 3
+  const usableHeight = pageHeight - contentTop - margin
+  const addReportLogo = () => {
+    pdf.addImage(logo, 'PNG', margin, margin, logoWidth, logoHeight, 'stc-company-logo')
+  }
   const imageHeight = (canvas.height * usableWidth) / canvas.width
   const image = canvas.toDataURL('image/png', 0.96)
 
-  if (imageHeight <= pageHeight - margin * 2) {
-    pdf.addImage(image, 'PNG', margin, margin, usableWidth, imageHeight)
+  if (imageHeight <= usableHeight) {
+    addReportLogo()
+    pdf.addImage(image, 'PNG', margin, contentTop, usableWidth, imageHeight)
   } else {
-    const pagePixelHeight = Math.floor((canvas.width * (pageHeight - margin * 2)) / usableWidth)
+    const pagePixelHeight = Math.floor((canvas.width * usableHeight) / usableWidth)
     let offsetY = 0
     let page = 0
 
@@ -1231,7 +1238,8 @@ export async function exportElementPdf(element, filename, { attachments = [] } =
       const sliceImage = slice.toDataURL('image/png', 0.96)
       const sliceMmHeight = (sliceHeight * usableWidth) / canvas.width
       if (page > 0) pdf.addPage()
-      pdf.addImage(sliceImage, 'PNG', margin, margin, usableWidth, sliceMmHeight)
+      addReportLogo()
+      pdf.addImage(sliceImage, 'PNG', margin, contentTop, usableWidth, sliceMmHeight)
       offsetY += sliceHeight
       page += 1
     }

@@ -77,19 +77,6 @@
   object-fit: contain;
   flex-shrink: 0;
 }
-.report-cover-logo {
-  width: 72px !important;
-  flex: 0 0 72px !important;
-  padding: 4px !important;
-  justify-content: center;
-  background: transparent;
-  box-shadow: none;
-}
-.report-cover-logo img {
-  width: 64px !important;
-  max-width: 64px !important;
-  height: 64px !important;
-}
 @media (max-width: 760px) {
   .sidebar-brand .sidebar-brand-logo {
     width: 46px !important;
@@ -97,40 +84,21 @@
     height: 46px !important;
     flex-basis: 46px;
   }
-  .report-cover-logo {
-    width: 56px !important;
-    flex-basis: 56px !important;
-  }
-  .report-cover-logo img {
-    width: 48px !important;
-    max-width: 48px !important;
-    height: 48px !important;
-  }
-}
-@media print {
-  .report-cover-logo {
-    width: 18mm !important;
-    flex: 0 0 18mm !important;
-    padding: 1mm !important;
-  }
-  .report-cover-logo img {
-    width: 16mm !important;
-    max-width: 16mm !important;
-    height: 16mm !important;
-  }
 }
 
-/* Company logo is always shown beside the product identity when space allows. */
+/* The company mark has its original artwork with no added white frame. */
 .company-logo {
   display: block;
-  width: 132px;
+  width: 150px;
   max-width: 100%;
-  height: 50px;
+  height: auto;
   object-fit: contain;
   flex: 0 0 auto;
-  padding: 4px;
-  background: #fff;
-  border-radius: 6px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 .sidebar-brand {
   display: grid;
@@ -138,15 +106,15 @@
 }
 .sidebar-brand .company-logo {
   grid-column: 1 / -1;
-  width: 132px;
-  height: 50px;
+  width: min(170px, 100%);
   justify-self: start;
+  margin-bottom: 5px;
 }
 .login-brand-row {
   flex-wrap: wrap;
 }
 .login-brand-row .company-logo {
-  width: 132px;
+  width: 160px;
   margin-inline-start: auto;
 }
 .footer-brand-pair,
@@ -158,25 +126,24 @@
 }
 .prelogin-footer .footer-brand-pair .company-logo,
 .loading-brand-pair .company-logo {
-  width: 112px;
-  height: 42px;
+  width: 118px;
+  height: auto;
 }
+/* Reports contain only the official company logo, both on screen and in print. */
 .report-cover-logo {
-  width: 164px !important;
-  flex: 0 0 164px !important;
+  width: 145px !important;
+  flex: 0 0 145px !important;
   align-items: center;
-  gap: 5px;
-  background: #fff;
-}
-.report-cover-logo .report-productivity-logo {
-  width: 48px !important;
-  max-width: 48px !important;
-  height: 48px !important;
+  justify-content: center;
+  padding: 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 .report-cover-logo .company-logo {
-  width: 100px !important;
-  max-width: 100px !important;
-  height: 46px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
 }
 @media (max-width: 760px) {
   .sidebar-brand { grid-template-columns: 46px minmax(0, 1fr); }
@@ -187,35 +154,20 @@
   }
   .mobile-brand .company-logo { grid-column: 1 / -1; }
   .report-cover-logo {
-    width: 120px !important;
-    flex-basis: 120px !important;
-  }
-  .report-cover-logo .report-productivity-logo {
-    width: 36px !important;
-    max-width: 36px !important;
-    height: 36px !important;
-  }
-  .report-cover-logo .company-logo {
-    width: 68px !important;
-    max-width: 68px !important;
-    height: 36px !important;
+    width: 110px !important;
+    flex-basis: 110px !important;
   }
 }
 @media print {
   .report-cover-logo {
-    width: 38mm !important;
-    flex: 0 0 38mm !important;
-    padding: 1mm !important;
-  }
-  .report-cover-logo .report-productivity-logo {
-    width: 11mm !important;
-    max-width: 11mm !important;
-    height: 11mm !important;
+    width: 36mm !important;
+    flex: 0 0 36mm !important;
+    padding: 0 !important;
   }
   .report-cover-logo .company-logo {
-    width: 23mm !important;
-    max-width: 23mm !important;
-    height: 11mm !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
   }
 }
 
@@ -224,3 +176,4 @@
   justify-content: center;
   max-width: min(94vw, 440px);
 }
+

@@ -39,7 +39,7 @@ export default function LoginPage() {
           <div className="login-brand-row">
             <img className="login-brand-logo" src="/productivity-logo.png" alt="STC Productivity" width="80" height="80" />
             <div className="productivity-wordmark" dir="ltr"><strong>STC Operations</strong><small>PRODUCTIVITY</small></div>
-            <img className="company-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" width="132" height="50" />
+            <img className="company-logo" src="/stc-logo-clean.png" alt="STC Specialized Trading & Construction" width="130" height="45" />
           </div>
 
           <div className="login-copy">
@@ -71,7 +71,7 @@ export default function LoginPage() {
               <div className="mobile-brand">
                 <img className="login-brand-logo mobile" src="/productivity-logo.png" alt="STC Productivity" width="56" height="56" />
                 <div className="productivity-wordmark" dir="ltr"><strong>STC Operations</strong><small>PRODUCTIVITY</small></div>
-                <img className="company-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" width="132" height="50" />
+                <img className="company-logo" src="/stc-logo-clean.png" alt="STC Specialized Trading & Construction" width="130" height="45" />
               </div>
               <span className="login-overline">دخول آمن</span>
               <h2>تسجيل الدخول</h2>
@@ -161,7 +161,7 @@ export default function LoginPage() {
       <footer className="prelogin-footer">
         <div className="footer-brand-pair">
           <img src="/productivity-logo.png" alt="STC Productivity" width="44" height="44" loading="lazy" decoding="async" />
-          <img className="company-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" width="132" height="50" loading="lazy" decoding="async" />
+          <img className="company-logo" src="/stc-logo-clean.png" alt="STC Specialized Trading & Construction" width="130" height="45" loading="lazy" decoding="async" />
         </div>
         <p>STC Operations · نظام داخلي لإدارة العمليات الهندسية والإنتاجية.</p>
       </footer>

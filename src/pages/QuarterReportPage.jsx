@@ -794,8 +794,7 @@ export default function QuarterReportPage() {
                 {filterSummary ? <small className="quarter-report-filter-summary">الفلاتر المطبقة: {filterSummary}</small> : null}
               </div>
               <div className="report-cover-logo">
-                <img className="report-productivity-logo" src="/productivity-logo.png" alt="STC Productivity" />
-                <img className="company-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" width="132" height="50" />
+                <img className="company-logo" src="/stc-logo-clean.png" alt="STC Specialized Trading & Construction" width="130" height="45" />
               </div>
             </header>
 
