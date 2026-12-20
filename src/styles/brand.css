@@ -177,3 +177,40 @@
   max-width: min(94vw, 440px);
 }
 
+
+/* A shallow, bevelled plaque is for the application chrome only.
+   The original flat company asset stays untouched for every export. */
+@media screen {
+  :is(.sidebar-brand, .login-brand-row, .mobile-brand, .footer-brand-pair, .loading-brand-pair) .company-logo {
+    transform: perspective(680px) rotateX(6deg) rotateY(-9deg);
+    transform-origin: center;
+    box-shadow:
+      0 -1px 0 rgba(255, 255, 255, .24),
+      1px 1px 0 #52647a,
+      2px 2px 0 #354a63,
+      3px 3px 0 #24384e,
+      4px 4px 0 #182a40,
+      5px 5px 0 #102235,
+      8px 11px 14px rgba(5, 15, 28, .28);
+  }
+
+  /* Smaller marks have a proportionally shallower edge. */
+  :is(.mobile-brand, .footer-brand-pair, .loading-brand-pair) .company-logo {
+    transform: perspective(680px) rotateX(4deg) rotateY(-6deg);
+    box-shadow:
+      0 -1px 0 rgba(255, 255, 255, .24),
+      1px 1px 0 #52647a,
+      2px 2px 0 #354a63,
+      3px 3px 0 #24384e,
+      4px 4px 0 #182a40,
+      6px 8px 11px rgba(5, 15, 28, .23);
+  }
+}
+
+@media print {
+  .company-logo {
+    transform: none !important;
+    filter: none !important;
+    box-shadow: none !important;
+  }
+}
