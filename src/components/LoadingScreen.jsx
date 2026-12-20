@@ -4,7 +4,10 @@ export default function LoadingScreen({ label = 'جاري تجهيز النظا�
   return (
     <div className="loading-screen">
       <div className="loading-card">
-        <img className="loading-brand-logo" src="/productivity-logo.png" alt="" width="36" height="36" />
+        <div className="loading-brand-pair">
+          <img className="loading-brand-logo" src="/productivity-logo.png" alt="" width="36" height="36" />
+          <img className="company-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" width="132" height="50" />
+        </div>
         <LoaderCircle className="spin-icon" size={22} />
         <span>{label}</span>
       </div>

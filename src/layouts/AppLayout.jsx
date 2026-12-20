@@ -175,6 +175,7 @@ export default function AppLayout() {
           <strong>STC Operations</strong>
           <small>PRODUCTIVITY</small>
         </div>
+        <img className="company-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" width="132" height="50" />
       </div>
       <nav className="sidebar-nav sidebar-nav-groups">
         {navGroups.map((group) => (

@@ -6,39 +6,39 @@ import { renderPdfPagesFromUrl } from './pdfPreview'
 const safeName = (value) => String(value || 'export').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80)
 
 const BRAND_LOGO_PATH = '/productivity-logo.png'
-let brandLogoPngPromise
+const COMPANY_LOGO_PATH = '/stc-logo-hq.jpg'
+let brandLogosPromise
 
-const getBrandLogoBlob = async () => {
-  if (!brandLogoPngPromise) {
-    brandLogoPngPromise = fetch(BRAND_LOGO_PATH)
-      .then((response) => {
-        if (!response.ok) throw new Error('تعذر تحميل لوجو STC')
-        return response.blob()
-      })
-      .catch(() => null)
+const getBrandLogos = async () => {
+  if (!brandLogosPromise) {
+    brandLogosPromise = Promise.all([
+      { path: BRAND_LOGO_PATH, contentType: 'image/png', width: 44, height: 44, offsetX: 4, offsetY: 3, title: 'STC Productivity', description: 'STC Productivity System' },
+      { path: COMPANY_LOGO_PATH, contentType: 'image/jpeg', width: 92, height: 35, offsetX: 52, offsetY: 7, title: 'STC', description: 'Specialized Trading & Construction' },
+    ].map(async ({ path, ...metadata }) => {
+      try {
+        const response = await fetch(path)
+        if (!response.ok) return null
+        return { content: await response.blob(), ...metadata }
+      } catch {
+        return null
+      }
+    })).then((logos) => logos.filter(Boolean))
   }
-  return brandLogoPngPromise
+  return brandLogosPromise
 }
 
-const addLogoToExcelSheet = (sheet, logoBlob) => {
-  if (!logoBlob) return sheet
+const addLogosToExcelSheet = (sheet, logos) => {
+  if (!logos.length) return sheet
   const columnCount = Math.max(1, sheet?.columns?.length || 1)
   return {
     ...sheet,
     images: [
       ...(sheet.images || []),
-      {
-        content: logoBlob,
-        contentType: 'image/png',
-        width: 50,
-        height: 50,
+      ...logos.map((logo) => ({
+        ...logo,
         dpi: 96,
         anchor: { row: 1, column: columnCount },
-        offsetX: 4,
-        offsetY: 3,
-        title: 'STC Productivity',
-        description: 'STC Productivity System',
-      },
+      })),
     ],
   }
 }
@@ -423,8 +423,8 @@ export async function exportExcel({ filename, sheets }) {
     ? workbookSheets
     : [buildStyledTableSheet({ name: 'البيانات', rows: [] }, 'Sheet1')]
 
-  const logoBlob = await getBrandLogoBlob()
-  const brandedOutput = output.map((sheet) => addLogoToExcelSheet(sheet, logoBlob))
+  const logos = await getBrandLogos()
+  const brandedOutput = output.map((sheet) => addLogosToExcelSheet(sheet, logos))
 
   await writeExcelFile(brandedOutput, {
     fontFamily: 'Arial',
@@ -450,8 +450,8 @@ export async function exportExecutiveExcel({
     dashboardName,
   }, names[index + 1]))
 
-  const logoBlob = await getBrandLogoBlob()
-  const brandedSheets = [dashboard, ...tableSheets].map((sheet) => addLogoToExcelSheet(sheet, logoBlob))
+  const logos = await getBrandLogos()
+  const brandedSheets = [dashboard, ...tableSheets].map((sheet) => addLogosToExcelSheet(sheet, logos))
 
   await writeExcelFile(brandedSheets, {
     fontFamily: 'Arial',
@@ -506,6 +506,7 @@ export async function exportTablePdf({ filename, sheets }) {
     ? (printableSheets[0].name || safeName(filename))
     : safeName(filename)
   const brandLogoUrl = `${window.location.origin}${BRAND_LOGO_PATH}`
+  const companyLogoUrl = `${window.location.origin}${COMPANY_LOGO_PATH}`
   const reportCode = `STC-${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}`
 
   const sections = printableSheets.map((sheet, sheetIndex) => {
@@ -540,6 +541,7 @@ export async function exportTablePdf({ filename, sheets }) {
           </div>
           <div class="executive-logo-wrap">
             <img class="executive-logo" src="${escapeHtml(brandLogoUrl)}" alt="STC Productivity" />
+            <img class="executive-company-logo" src="${escapeHtml(companyLogoUrl)}" alt="STC Specialized Trading &amp; Construction" />
           </div>
         </header>
 
@@ -664,11 +666,12 @@ export async function exportTablePdf({ filename, sheets }) {
     }
 
     .executive-logo-wrap {
-      width: 56px;
-      flex: 0 0 56px;
+      width: 152px;
+      flex: 0 0 152px;
       display: flex;
-      align-items: flex-start;
-      justify-content: flex-start;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       padding: 4px;
       border-radius: 8px;
       background: #FFFFFF;
@@ -678,6 +681,13 @@ export async function exportTablePdf({ filename, sheets }) {
       display: block;
       width: 48px;
       height: 48px;
+      object-fit: contain;
+    }
+
+    .executive-company-logo {
+      display: block;
+      width: 92px;
+      height: 42px;
       object-fit: contain;
     }
 

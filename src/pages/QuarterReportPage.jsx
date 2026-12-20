@@ -793,7 +793,10 @@ export default function QuarterReportPage() {
                 <p>{titleRange}</p>
                 {filterSummary ? <small className="quarter-report-filter-summary">الفلاتر المطبقة: {filterSummary}</small> : null}
               </div>
-              <div className="report-cover-logo"><img src="/productivity-logo.png" alt="STC Productivity" /></div>
+              <div className="report-cover-logo">
+                <img className="report-productivity-logo" src="/productivity-logo.png" alt="STC Productivity" />
+                <img className="company-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" width="132" height="50" />
+              </div>
             </header>
 
             <section className="report-kpi-grid">
