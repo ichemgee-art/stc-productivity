@@ -12,6 +12,7 @@ import { installGlobalMonitoring } from './services/monitoringService'
 import './styles/theme.css'
 import './styles/app.css'
 import './styles/project-progress.css'
+import './styles/brand.css'
 
 installGlobalMonitoring()
 

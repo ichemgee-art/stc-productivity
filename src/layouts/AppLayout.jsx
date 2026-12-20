@@ -170,10 +170,10 @@ export default function AppLayout() {
   const sidebar = (
     <>
       <div className="sidebar-brand">
-        <img className="sidebar-brand-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" />
-        <div className="sidebar-brand-copy">
+        <img className="sidebar-brand-logo" src="/productivity-logo.png" alt="STC Productivity" width="52" height="52" />
+        <div className="sidebar-brand-copy" dir="ltr">
           <strong>STC Operations</strong>
-          <small>Company Management Platform</small>
+          <small>PRODUCTIVITY</small>
         </div>
       </div>
       <nav className="sidebar-nav sidebar-nav-groups">

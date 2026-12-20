@@ -37,7 +37,8 @@ export default function LoginPage() {
       <section className="prelogin-hero-shell" aria-label="STC Operations">
         <section className="login-visual prelogin-hero">
           <div className="login-brand-row">
-            <img className="login-brand-logo" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" />
+            <img className="login-brand-logo" src="/productivity-logo.png" alt="STC Productivity" width="80" height="80" />
+            <div className="productivity-wordmark" dir="ltr"><strong>STC Operations</strong><small>PRODUCTIVITY</small></div>
           </div>
 
           <div className="login-copy">
@@ -66,7 +67,10 @@ export default function LoginPage() {
         <section className="login-form-side prelogin-access-panel">
           <div className="prelogin-access-stack">
             <form className="login-card prelogin-login-card" id="login-form" onSubmit={submit} noValidate>
-              <div className="mobile-brand"><img className="login-brand-logo mobile" src="/stc-logo-hq.jpg" alt="STC Specialized Trading & Construction" /></div>
+              <div className="mobile-brand">
+                <img className="login-brand-logo mobile" src="/productivity-logo.png" alt="STC Productivity" width="56" height="56" />
+                <div className="productivity-wordmark" dir="ltr"><strong>STC Operations</strong><small>PRODUCTIVITY</small></div>
+              </div>
               <span className="login-overline">دخول آمن</span>
               <h2>تسجيل الدخول</h2>
               <p>استخدم حساب العمل المفعّل لك. لا يوجد تسجيل عام في المنصة.</p>
@@ -153,7 +157,7 @@ export default function LoginPage() {
       <VisualTour />
 
       <footer className="prelogin-footer">
-        <img src="/stc-logo-hq.jpg" alt="" width="118" height="42" loading="lazy" decoding="async" />
+        <img src="/productivity-logo.png" alt="" width="44" height="44" loading="lazy" decoding="async" />
         <p>STC Operations · نظام داخلي لإدارة العمليات الهندسية والإنتاجية.</p>
       </footer>
     </main>

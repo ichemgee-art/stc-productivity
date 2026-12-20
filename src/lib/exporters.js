@@ -5,7 +5,7 @@ import { renderPdfPagesFromUrl } from './pdfPreview'
 
 const safeName = (value) => String(value || 'export').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80)
 
-const BRAND_LOGO_PATH = '/stc-logo-hq.jpg'
+const BRAND_LOGO_PATH = '/productivity-logo.png'
 let brandLogoPngPromise
 
 const getBrandLogoBlob = async () => {
@@ -29,15 +29,15 @@ const addLogoToExcelSheet = (sheet, logoBlob) => {
       ...(sheet.images || []),
       {
         content: logoBlob,
-        contentType: 'image/jpeg',
-        width: 132,
+        contentType: 'image/png',
+        width: 50,
         height: 50,
         dpi: 96,
         anchor: { row: 1, column: columnCount },
         offsetX: 4,
         offsetY: 3,
-        title: 'STC',
-        description: 'Specialized Trading & Construction',
+        title: 'STC Productivity',
+        description: 'STC Productivity System',
       },
     ],
   }
@@ -539,7 +539,7 @@ export async function exportTablePdf({ filename, sheets }) {
             <p>${escapeHtml(sheet.subtitle || 'تقرير تشغيلي منظم صادر من STC Productivity System')}</p>
           </div>
           <div class="executive-logo-wrap">
-            <img class="executive-logo" src="${escapeHtml(brandLogoUrl)}" alt="STC Specialized Trading & Construction" />
+            <img class="executive-logo" src="${escapeHtml(brandLogoUrl)}" alt="STC Productivity" />
           </div>
         </header>
 
@@ -664,8 +664,8 @@ export async function exportTablePdf({ filename, sheets }) {
     }
 
     .executive-logo-wrap {
-      width: 132px;
-      flex: 0 0 132px;
+      width: 56px;
+      flex: 0 0 56px;
       display: flex;
       align-items: flex-start;
       justify-content: flex-start;
@@ -676,8 +676,8 @@ export async function exportTablePdf({ filename, sheets }) {
 
     .executive-logo {
       display: block;
-      width: 124px;
-      height: auto;
+      width: 48px;
+      height: 48px;
       object-fit: contain;
     }
 

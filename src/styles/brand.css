@@ -1,0 +1,121 @@
+/* The product identity is separate from the company logo. */
+.sidebar-brand {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.sidebar-brand .sidebar-brand-logo {
+  flex: 0 0 52px;
+  width: 52px !important;
+  max-width: 52px !important;
+  height: 52px !important;
+  background: transparent;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.sidebar-brand .sidebar-brand-copy {
+  min-width: 0;
+  text-align: left;
+}
+.sidebar-brand .sidebar-brand-copy strong {
+  font-size: 15px !important;
+  white-space: nowrap;
+}
+.sidebar-brand .sidebar-brand-copy small {
+  color: var(--brand-gold);
+  font-size: 9px !important;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.login-brand-row .login-brand-logo,
+.mobile-brand .login-brand-logo {
+  flex: 0 0 auto;
+  width: 80px !important;
+  max-width: 80px !important;
+  height: 80px !important;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.productivity-wordmark {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  line-height: 1.12;
+}
+.productivity-wordmark strong {
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 850;
+  letter-spacing: -0.65px;
+}
+.productivity-wordmark small {
+  color: var(--brand-gold);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.4px;
+}
+.mobile-brand .login-brand-logo {
+  width: 56px !important;
+  max-width: 56px !important;
+  height: 56px !important;
+}
+.mobile-brand .productivity-wordmark strong {
+  color: var(--text);
+  font-size: 22px;
+}
+.mobile-brand .productivity-wordmark small {
+  letter-spacing: 1.8px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.prelogin-footer img {
+  width: 44px;
+  height: 44px;
+}
+.loading-brand-logo {
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.report-cover-logo {
+  width: 72px !important;
+  flex: 0 0 72px !important;
+  padding: 4px !important;
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+}
+.report-cover-logo img {
+  width: 64px !important;
+  max-width: 64px !important;
+  height: 64px !important;
+}
+@media (max-width: 760px) {
+  .sidebar-brand .sidebar-brand-logo {
+    width: 46px !important;
+    max-width: 46px !important;
+    height: 46px !important;
+    flex-basis: 46px;
+  }
+  .report-cover-logo {
+    width: 56px !important;
+    flex-basis: 56px !important;
+  }
+  .report-cover-logo img {
+    width: 48px !important;
+    max-width: 48px !important;
+    height: 48px !important;
+  }
+}
+@media print {
+  .report-cover-logo {
+    width: 18mm !important;
+    flex: 0 0 18mm !important;
+    padding: 1mm !important;
+  }
+  .report-cover-logo img {
+    width: 16mm !important;
+    max-width: 16mm !important;
+    height: 16mm !important;
+  }
+}
