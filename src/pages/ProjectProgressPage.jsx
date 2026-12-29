@@ -24,27 +24,27 @@ const displayNumber = (value) => {
 }
 
 const categories=[...PROJECT_PROGRESS_CATEGORIES,{value:'unknown',label:'غير مصنف',shortLabel:'غير مصنف'}]
-const labels={search:'البحث',number:'رقم المشروع',location:'الموقع',responsible_team:'الطاقم',contract_type:'نوع التعاقد',source:'مصدر التسجيل',execution_mode:'التنفيذ',files:'المرفقات',when:'تاريخ المتابعة أو المراجع',reviewed:'وجود التاريخ',from:'من',to:'إلى',min:'أقل نسبة %',max:'أعلى نسبة %',low:'أقل قيمة عقد',high:'أعلى قيمة عقد'}
-const options={execution_mode:{linked:'تلقائي',manual:'يدوي'},source:{excel_import:'Excel',app:'النظام'},files:{yes:'يوجد',no:'بدون'},when:{...reviewers,report_date:'تاريخ المتابعة',latest:'آخر مراجعة'},reviewed:{yes:'نعم',no:'لا'}}
-const orders={'display_number:asc':'رقم المشروع','project:asc':'اسم المشروع','latest:desc':'الأحدث مراجعة','latest:asc':'الأقدم مراجعة','report_date:desc':'الأحدث متابعة','execution_percent:desc':'الأعلى تنفيذًا','execution_percent:asc':'الأقل تنفيذًا','contract_value:desc':'الأعلى قيمة'}
+const labels={search:'البحث',number:'رقم المشروع',location:'الموقع',responsible_team:'الطاقم',contract_type:'نوع التعاقد',source:'مصدر التسجيل',execution_mode:'التنفيذ',files:'المرفقات',when:'المراجع',reviewed:'وجود التاريخ',from:'من',to:'إلى',min:'أقل نسبة %',max:'أعلى نسبة %',low:'أقل قيمة عقد',high:'أعلى قيمة عقد'}
+const options={execution_mode:{linked:'تلقائي',manual:'يدوي'},source:{excel_import:'Excel',app:'النظام'},files:{yes:'يوجد',no:'بدون'},when:{...reviewers,latest:'آخر مراجعة'},reviewed:{yes:'نعم',no:'لا'}}
+const orders={'display_number:asc':'رقم المشروع','project:asc':'اسم المشروع','latest:desc':'الأحدث مراجعة','latest:asc':'الأقدم مراجعة','execution_percent:desc':'الأعلى تنفيذًا','execution_percent:asc':'الأقل تنفيذًا','contract_value:desc':'الأعلى قيمة'}
 const meters=n=>n==null?'—':displayNumber(n)+' م'
 const cost=n=>n==null?'—':displayNumber(n)+' ج.م'
 function Details({r}){
   const parts=[
-    ['متابعة المشروع',[['تاريخ المتابعة',displayDate(r.report_date)],...reviewKeys.map(k=>[reviewers[k],displayDate(r[k])]),['مصدر التسجيل',sourceName(r)],['الاسم المرتبط',r.currentName],['الحالة',projectCategoryLabel(r.project_category)]]],
+    ['المراجعات وبيانات المشروع',[...reviewKeys.map(k=>[reviewers[k],r[k]?displayDate(r[k]):'غير مسجلة']),['مصدر التسجيل',r.source==='excel_import'?'استيراد من Excel':'تسجيل داخل النظام'],['الاسم المرتبط',r.currentName],['الحالة',projectCategoryLabel(r.project_category)]]],
     ['العقد والتنفيذ',[['نوع التعاقد',r.contract_type],['قيمة العقد',cost(r.contract_value)],['كمية التعاقد الأصلية',meters(r.original_contract_quantity)],['التعاقد شامل البنود المحمّلة',meters(r.contract_quantity)],...(r.execution_mode==='linked'?[['قبل النظام',meters(r.historical_before_system)],['من الإنتاجية',meters(r.productivity_meters)]]:[]),['المنفذ',meters(r.executed_quantity)]]],
     ['الفريق والملاحظات',[['الطاقم المسؤول',r.responsible_team],['الموقف المالي',r.financial_status],['ملاحظات',r.notes]]]
   ]
-  return <div className="pf-detail">{parts.map(([title,pairs])=><section key={title}><h4>{title}</h4><dl>{pairs.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl></section>)}</div>
+  return <div className="pf-detail">{parts.map(([title,pairs])=><section key={title}><h4>{title}</h4><dl>{pairs.map(([k,v])=><div key={k}><dt>{k}</dt><dd className={v==null||v==='—'||v==='غير مسجلة'||/^[\sـ–—-]*$/.test(v)?'pf-missing':''}>{!v||v==='—'||/^[\sـ–—-]*$/.test(v)?'غير مسجل':v}</dd></div>)}</dl></section>)}</div>
 }
 
 export default function ProjectProgressPage() {
   const { permissions } = useAuth()
   const feedback = useFeedback()
   const queryClient = useQueryClient()
-  const [f,setF]=useSessionState('portfolio:filters',{})
+  const [f,setF]=useSessionState('portfolio:filters:reviews',{})
   const [cats,setCats]=useSessionState('portfolio:categories',[])
-  const [sort,setSort]=useSessionState('portfolio:sort','display_number:asc')
+  const [sort,setSort]=useSessionState('portfolio:sort:reviews','display_number:asc')
   const [compact,setCompact]=useSessionState('portfolio:compact',false)
   const [advanced,setAdvanced]=useState(false)
   const [opened,setOpened]=useState([])
@@ -103,11 +103,11 @@ export default function ProjectProgressPage() {
     subtitle: `STC Productivity System · ${filtered.length} مشروع معروض`,
     rows: filtered.map((row) => ({
       'رقم': row.display_number ?? '',
-      'تاريخ المتابعة': displayDate(row.report_date), 'طريقة التنفيذ':modeName(row), 'مصدر التسجيل':sourceName(row),
+      'طريقة التنفيذ':modeName(row), 'مصدر التسجيل':sourceName(row),
       'المشروع': row.project || '',
       'الموقع': row.location || '',
       'حالة المشروع': projectCategoryLabel(row.project_category),
-      'آخر مراجعة - م. يحيي حسين': displayDate(row.review_yahya_date),
+      'آخر مراجعة - م. يحيى حسين': displayDate(row.review_yahya_date),
       'آخر مراجعة - م. مارينا سامي': displayDate(row.review_marina_date),
       'آخر مراجعة - م. عبدالرحمن حسين': displayDate(row.review_abdelrahman_date),
       'كميات التعاقد + البنود المحملة على القطاعات': row.contract_quantity == null ? '' : Number(row.contract_quantity),

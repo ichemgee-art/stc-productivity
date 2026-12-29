@@ -18,7 +18,7 @@ export function indexProjects(rows,projects=[]) {
     const name=[r.project,r.original_project_name,r.project_name_snapshot,currentName].filter(Boolean)
     const fields=[...name,r.location,r.financial_status,r.contract_type,r.responsible_team,r.notes,modeName(r),sourceName(r),projectCategoryLabel(r.project_category),projectCategoryLabel(r.project_category,{short:true}),r.display_number,
       r.attachment_count ? 'بمرفقات' : 'بدون مرفقات',
-      ...['report_date',...reviewKeys].flatMap(k=>r[k]?[r[k],date(r[k]),reviewers[k],k==='review_abdelrahman_date'?'عبد الرحمن':'']:[]),
+      ...reviewKeys.flatMap(k=>r[k]?[r[k],date(r[k]),reviewers[k],k==='review_abdelrahman_date'?'عبد الرحمن':'']:[]),
       ...numbers.flatMap(k=>r[k]==null?[]:[Number(r[k]),Number(r[k]).toFixed(2)])]
     return {...r,currentName,latest:lastReview(r),searchText:norm(fields.join(' ')),names:name.map(n=>norm(n).replaceAll(' ',''))}
   })
@@ -30,7 +30,7 @@ export function matches(r,f={}) {
   }else if(q){
     const term=norm(q.replace(/\b(\d{1,2})[/.–-](\d{1,2})[/.–-](\d{4})\b/g,(_,d,m,y)=>d.padStart(2,'0')+'/'+m.padStart(2,'0')+'/'+y))
     if (/^\d{1,4}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(q)) {
-      if(!['report_date',...reviewKeys].some(k=>r[k]&&(norm(r[k])===term||norm(date(r[k])).endsWith(' '+term))))return false
+      if(!reviewKeys.some(k=>r[k]&&(norm(r[k])===term||norm(date(r[k])).endsWith(' '+term))))return false
     }else if (/^[\d,٬]+(?:[.٫]\d+)?[%٪]?$/.test(q)) {
       const value=Number(q.replace(/[,٬%٪]/g,'').replace('٫','.'))
       if(!(/[%٪]/.test(q)?['execution_percent']:['display_number',...numbers]).some(k=>r[k]!=null && Number(Number(r[k]).toFixed(2))===value))return false
@@ -59,6 +59,6 @@ export function sortProjects(rows,sort){
     const x=a[key],y=b[key]
     if(x==null||x==='')return y==null||y===''?0:1
     if(y==null||y==='')return -1
-    return (dir==='desc'?-1:1)*(['project','latest','report_date'].includes(key)?cmp.compare(x,y):Number(x)-Number(y))
+    return (dir==='desc'?-1:1)*(['project','latest'].includes(key)?cmp.compare(x,y):Number(x)-Number(y))
   })
 }

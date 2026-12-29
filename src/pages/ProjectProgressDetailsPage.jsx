@@ -194,14 +194,13 @@ export default function ProjectProgressDetailsPage() {
   const excelSheets = [
     {
       name: row.project || 'المشروع',
-      subtitle: `ملف متابعة مشروع · ${displayDate(row.report_date)}`,
+      subtitle: 'ملف متابعة المشروع',
       rows: [{
         'رقم المتابعة': row.display_number ?? '',
         'المشروع': row.project || '',
         'الموقع': row.location || '',
         'حالة المشروع': projectCategoryLabel(row.project_category),
-        'تاريخ المتابعة': displayDate(row.report_date),
-        'مراجعة م. يحيي حسين': displayDate(row.review_yahya_date),
+        'مراجعة م. يحيى حسين': displayDate(row.review_yahya_date),
         'مراجعة م. مارينا سامي': displayDate(row.review_marina_date),
         'مراجعة م. عبدالرحمن حسين': displayDate(row.review_abdelrahman_date),
         'كميات التعاقد + البنود المحملة على القطاعات': row.contract_quantity == null ? '' : Number(row.contract_quantity),
@@ -211,7 +210,7 @@ export default function ProjectProgressDetailsPage() {
         'قيمة العقد (ج.م)': row.contract_value == null ? '' : Number(row.contract_value),
         'الموقف المالي': row.financial_status || '',
         'نوع التعاقد': row.contract_type || '',
-        'الطاقم المسئول': row.responsible_team || '',
+        'الطاقم المسؤول': row.responsible_team || '',
         'ملاحظات': row.notes || '',
         'عدد المرفقات': attachments.length,
       }],
@@ -255,7 +254,7 @@ export default function ProjectProgressDetailsPage() {
             <span className={`progress-status-badge status-${row.project_category || 'unclassified'}`}>
               {projectCategoryLabel(row.project_category)}
             </span>
-            <small>متابعة رقم {row.display_number ?? '—'} · {displayDate(row.report_date)}</small>
+            <small>متابعة رقم {row.display_number ?? '—'}</small>
           </div>
         </section>
 
@@ -303,11 +302,11 @@ export default function ProjectProgressDetailsPage() {
 
         <section className="project-record-grid">
           <article className="project-record-card project-record-reviews no-pdf-break">
-            <header><CalendarDays size={18} /><div><strong>تواريخ آخر مراجعة</strong><small>آخر تاريخ مسجل لكل مهندس</small></div></header>
+            <header><CalendarDays size={18} /><div><strong>تواريخ المراجعات</strong><small>آخر تاريخ مسجل لكل مهندس</small></div></header>
             <div className="project-record-review-list">
-              <div><span>م. يحيي حسين</span><strong>{displayDate(row.review_yahya_date)}</strong></div>
-              <div><span>م. مارينا سامي</span><strong>{displayDate(row.review_marina_date)}</strong></div>
-              <div><span>م. عبدالرحمن حسين</span><strong>{displayDate(row.review_abdelrahman_date)}</strong></div>
+              <div><span>م. يحيى حسين</span><strong>{row.review_yahya_date ? displayDate(row.review_yahya_date) : 'غير مسجلة'}</strong></div>
+              <div><span>م. مارينا سامي</span><strong>{row.review_marina_date ? displayDate(row.review_marina_date) : 'غير مسجلة'}</strong></div>
+              <div><span>م. عبدالرحمن حسين</span><strong>{row.review_abdelrahman_date ? displayDate(row.review_abdelrahman_date) : 'غير مسجلة'}</strong></div>
             </div>
           </article>
 
@@ -315,9 +314,9 @@ export default function ProjectProgressDetailsPage() {
             <header><Users size={18} /><div><strong>بيانات التعاقد والفريق</strong><small>البيانات المسجلة في جدول المتابعة</small></div></header>
             <div className="project-record-facts">
               <div><span>نوع التعاقد</span><strong>{row.contract_type || '—'}</strong></div>
-              <div><span>الطاقم المسئول</span><strong>{row.responsible_team || '—'}</strong></div>
+              <div><span>الطاقم المسؤول</span><strong>{row.responsible_team || '—'}</strong></div>
               <div><span>مصدر التنفيذ</span><strong>{row.execution_mode === 'linked' ? 'مرتبط بالإنتاجية' : 'يدوي'}</strong></div>
-              <div><span>منفذ قبل السيستم</span><strong>{displayNumber(row.historical_before_system)} م</strong></div>
+              <div><span>المنفذ قبل النظام</span><strong>{displayNumber(row.historical_before_system)} م</strong></div>
             </div>
           </article>
         </section>

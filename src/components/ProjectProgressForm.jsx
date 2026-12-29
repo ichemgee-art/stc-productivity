@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Building2, Calculator, Check, CheckCircle2, Clock, Database, FileImage, FileSpreadsheet, FileText, Handshake, Layers, Link2, Paperclip, PenLine, Save, Trash2, UploadCloud, X } from 'lucide-react'
 
-import { date, weekdayName } from '../lib/format'
+import { weekdayName } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 import { PROJECT_PROGRESS_CATEGORIES, progressRequest } from '../lib/projectProgress'
 import { clearSessionCache, useSessionState } from '../lib/sessionCache'
@@ -16,7 +16,6 @@ const categoryIcons = {
 }
 
 const emptyForm = {
-  report_date: '',
   review_yahya_date: '',
   review_marina_date: '',
   review_abdelrahman_date: '',
@@ -78,7 +77,6 @@ export default function ProjectProgressForm({
   )
   const [form, setForm] = useSessionState('draft:project-progress:form', () => ({
     ...emptyForm,
-    report_date: initial?.report_date || businessToday,
     review_yahya_date: initial?.review_yahya_date || '',
     review_marina_date: initial?.review_marina_date || '',
     review_abdelrahman_date: initial?.review_abdelrahman_date || '',
@@ -217,7 +215,6 @@ export default function ProjectProgressForm({
     setError('')
 
     if (targetStep > currentStep && currentStep === 1) {
-      if (!form.report_date) return setError('اختار تاريخ المتابعة قبل ما تكمل')
       if (projectMode === 'linked' && !form.project_id) return setError('اختار المشروع من قائمة المشاريع قبل ما تكمل')
       if (projectMode === 'manual' && !form.project_name.trim() && !(initial?.source === 'excel_import' && initial?.legacy_excel_row)) {
         return setError('اكتب اسم المشروع الجديد قبل ما تكمل')
@@ -244,9 +241,8 @@ export default function ProjectProgressForm({
     if (submitting || busyRef.current) return
     setError('')
 
-    if (!form.report_date) return setError('اختار تاريخ المتابعة')
-    for (const key of ['report_date', 'review_yahya_date', 'review_marina_date', 'review_abdelrahman_date']) {
-      if (businessToday && form[key] > businessToday && form[key] !== initial?.[key]) return setError('لا يمكن تسجيل تاريخ متابعة أو مراجعة في المستقبل')
+    for (const key of ['review_yahya_date', 'review_marina_date', 'review_abdelrahman_date']) {
+      if (businessToday && form[key] > businessToday && form[key] !== initial?.[key]) return setError('لا يمكن تسجيل تاريخ مراجعة في المستقبل')
     }
     if (projectMode === 'linked' && !form.project_id) return setError('اختار المشروع من قائمة المشاريع')
     if (projectMode === 'manual' && !form.project_name.trim() && !(initial?.source === 'excel_import' && initial?.legacy_excel_row)) return setError('اكتب اسم المشروع الجديد')
@@ -262,7 +258,7 @@ export default function ProjectProgressForm({
       save_alias: saveAlias && permissions.isAdmin && projectMode === 'linked',
       alias_name: originalName || form.project_name.trim(),
       id: initial?.id || null,
-      report_date: form.report_date,
+      report_date: initial?.report_date || businessToday,
       review_yahya_date: form.review_yahya_date || '',
       review_marina_date: form.review_marina_date || '',
       review_abdelrahman_date: form.review_abdelrahman_date || '',
@@ -353,15 +349,10 @@ export default function ProjectProgressForm({
             <span>01</span>
             <h3>بيانات المتابعة</h3>
           </div>
-          <p>حدد المشروع والتاريخ والحالة الأساسية.</p>
+          <p>حدد المشروع وحالته الحالية.</p>
         </div>
 
         <div className="progress-form-grid">
-          <label className="field">
-            <span>تاريخ المتابعة <b className="progress-required">*</b></span>
-            <input required type="date" max={businessToday || undefined} value={form.report_date} onChange={(e) => setField('report_date', e.target.value)} />
-            {form.report_date && <small className="date-day-hint">{weekdayName(form.report_date)}</small>}
-          </label>
 
           <div className="progress-mode-field progress-field-wide">
             <div className="progress-field-label">
@@ -565,7 +556,7 @@ export default function ProjectProgressForm({
 
         {detailTab === 'reviews' ? (
           <div className="progress-review-list-form progress-detail-panel">
-            <label><span><strong>م. يحيي حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_yahya_date} onChange={(e) => setField('review_yahya_date', e.target.value)} />{form.review_yahya_date && <small className="date-day-hint">{weekdayName(form.review_yahya_date)}</small>}</label>
+            <label><span><strong>م. يحيى حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_yahya_date} onChange={(e) => setField('review_yahya_date', e.target.value)} />{form.review_yahya_date && <small className="date-day-hint">{weekdayName(form.review_yahya_date)}</small>}</label>
             <label><span><strong>م. مارينا سامي</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_marina_date} onChange={(e) => setField('review_marina_date', e.target.value)} />{form.review_marina_date && <small className="date-day-hint">{weekdayName(form.review_marina_date)}</small>}</label>
             <label><span><strong>م. عبدالرحمن حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_abdelrahman_date} onChange={(e) => setField('review_abdelrahman_date', e.target.value)} />{form.review_abdelrahman_date && <small className="date-day-hint">{weekdayName(form.review_abdelrahman_date)}</small>}</label>
           </div>
@@ -641,7 +632,6 @@ export default function ProjectProgressForm({
           <div className="progress-wizard-summary__head">
             <span>ملخص المتابعة</span>
             <strong>{projectDisplayName}</strong>
-            <small>{form.report_date ? date(form.report_date) : 'بدون تاريخ'}</small>
           </div>
 
           <div className="progress-wizard-summary__status">
@@ -677,7 +667,7 @@ export default function ProjectProgressForm({
           requestRef.current = null
           setSaved(false)
           setSaveAlias(false)
-          setForm({ ...emptyForm, report_date: businessToday })
+          setForm({ ...emptyForm })
           setNewFiles([])
           setExistingAttachments([])
           setRemoveAttachmentIds([])

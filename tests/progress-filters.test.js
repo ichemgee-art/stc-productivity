@@ -18,3 +18,11 @@ test('reviewer selection requires a recorded review unless missing is requested'
  assert.ok(matches(r,{when:'review_marina_date'}))
  assert.ok(!matches(r,{when:'review_abdelrahman_date'}))
 })
+
+test('import date never counts as a review',()=>{
+  const [row]=indexProjects([{report_date:'2026-10-26',review_marina_date:'2026-10-15'}])
+  assert.equal(row.latest,'2026-10-15')
+  assert.equal(matches(row,{search:'26/10/2026'}),false)
+  assert.equal(matches(row,{search:'15/10/2026'}),true)
+  assert.equal(matches(row,{from:'2026-10-26'}),false)
+})

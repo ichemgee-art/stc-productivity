@@ -3433,3 +3433,16 @@
   --project-status-border:color-mix(in srgb,#a66dd1 42%,var(--border));
 }
 [data-theme="dark"] .status-contracting{--project-status-color:#d7a9f7;}
+
+.project-record-page .project-record-grid{gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.project-record-page .project-record-card{min-width:0;padding:18px}
+.project-record-page .project-record-card header strong{font-size:17px;line-height:1.6}
+.project-record-page .project-record-card header small,.project-record-page .project-record-kpis small,.project-record-page .project-record-progress-overview small{font-size:13px;line-height:1.7}
+.project-record-page .project-record-review-list{grid-template-columns:minmax(0,1fr);gap:8px}
+.project-record-page .project-record-review-list>div{display:flex;justify-content:space-between;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding:11px 14px}
+.project-record-page .project-record-facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+.project-record-page :is(.project-record-facts,.project-record-review-list,.project-record-kpis) span{font-size:14px;line-height:1.7;color:var(--text-subtle);font-weight:600}
+.project-record-page :is(.project-record-facts,.project-record-review-list) strong{font-size:15px;color:var(--text-strong);line-height:1.8;overflow-wrap:anywhere}
+.project-record-page .project-record-long-text{font-size:16px;line-height:2;color:var(--text-strong);white-space:pre-wrap;overflow-wrap:anywhere;max-height:none}
+.project-record-page .project-record-kpis article{min-width:0}
+.project-record-page .project-record-kpis strong{font-size:clamp(17px,1.4vw,22px);overflow-wrap:anywhere;white-space:normal}

@@ -92,3 +92,17 @@
 .pf-detail{gap:12px;padding:14px}
 @container(max-width:800px){.pf-fields>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:375px){.pf-fields>div{grid-template-columns:minmax(0,1fr)}}
+
+/* Expanded project details */
+.pf .pf-detail{padding:18px;gap:16px;background:var(--surface-2);border-top:1px solid var(--border);align-items:stretch}
+.pf .pf-detail section{padding:0 18px 10px;min-width:0;border-radius:12px}
+.pf .pf-detail h4{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:750;line-height:1.6;color:var(--text-strong);padding:15px 0 12px;margin:0;border-bottom:1px solid var(--border-strong)}
+.pf .pf-detail h4:before{content:"";width:4px;height:19px;border-radius:4px;background:var(--brand-gold);flex:none}
+.pf .pf-detail dl>div{padding:11px 0;gap:4px 12px;align-items:baseline}
+.pf .pf-detail dl>div+div{border-top:1px solid var(--border)}
+.pf .pf-detail dt{font-size:14px;font-weight:600;line-height:1.7;color:var(--text-subtle)}
+.pf .pf-detail dd{font-size:15px;font-weight:700;line-height:1.8;color:var(--text-strong);max-width:100%;min-width:0}
+.pf .pf-detail section:last-child dd{font-weight:550;line-height:1.95;margin-top:4px}
+.pf .pf-detail dd.pf-missing{color:var(--muted);font-size:14px;font-weight:500}
+@container(max-width:1120px){.pf .pf-detail{grid-template-columns:repeat(2,minmax(0,1fr))}.pf .pf-detail section:last-child{grid-column:1/-1}}
+@container(max-width:690px){.pf .pf-detail{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}.pf .pf-detail section{padding-inline:14px}}
