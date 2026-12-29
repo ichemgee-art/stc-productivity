@@ -26,12 +26,12 @@ function RequireAuth({ children }) {
   const { session, profile, loading, error, signOut } = useAuth()
   if (loading) return <LoadingScreen />
   if (!session) return <Navigate to="/login" replace />
-  if (error && !profile) {
+  if (!profile || !['admin', 'data_entry', 'viewer'].includes(profile.app_role)) {
     return (
       <div className="auth-fatal-screen">
         <div className="route-error-card">
           <h3>تعذر تحميل صلاحيات الحساب</h3>
-          <p>{error}</p>
+          <p>{error || 'الحساب لا يملك صلاحية دخول. تواصل مع مدير النظام.'}</p>
           <button className="btn btn-primary" type="button" onClick={() => window.location.reload()}>إعادة المحاولة</button>
           <button className="btn btn-ghost" type="button" onClick={signOut}>تسجيل الخروج</button>
         </div>
@@ -69,7 +69,7 @@ export default function App() {
         <Route path="people/worker" element={<PeoplePage key="worker" role="worker" />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="project-progress" element={<ProjectProgressPage />} />
-        <Route path="project-progress/new" element={<RequireCreate><NewProjectProgressPage /></RequireCreate>} />
+        <Route path="project-progress/new" element={<RequireAdmin><NewProjectProgressPage /></RequireAdmin>} />
         <Route path="project-progress/:recordId" element={<ProjectProgressDetailsPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="sections" element={<SectionsPage />} />

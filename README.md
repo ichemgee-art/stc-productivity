@@ -5,8 +5,8 @@ React + Vite frontend for the existing iChem Productivity Supabase backend.
 ## Roles
 
 - **Admin** (`admin`): full management of submissions, review/delete/edit, attendance, people, projects, sections, and active cycle.
-- **User** (`data_entry`): view operational data and create new productivity submissions.
-- **Viewer** (`viewer`): read-only fallback for legacy accounts.
+- **User** (`data_entry`): view operational data and reports; create new productivity submissions (including new project names and the initial note). Cannot edit, review, delete, manage users or change any other operational data.
+- **Viewer** (`viewer`): read-only for operational data. Admin-only pages and writing are blocked.
 
 UI visibility is not the security boundary. Supabase RLS/RPC authorization remains authoritative.
 

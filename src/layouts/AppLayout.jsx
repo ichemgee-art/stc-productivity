@@ -192,7 +192,7 @@ export default function AppLayout() {
         ))}
       </nav>
       <div className="sidebar-footer">
-        <div className="sidebar-role"><ShieldCheck size={17} /><div><strong>{roleLabels[profile?.app_role] || profile?.app_role}</strong><small>{profile?.app_role === 'admin' ? 'إدارة كاملة' : 'قراءة فقط'}</small><span className="sidebar-creator-credit"><em>Designed & Developed by</em><b>Eng. Girgis Remon</b></span></div></div>
+        <div className="sidebar-role"><ShieldCheck size={17} /><div><strong>{roleLabels[profile?.app_role] || profile?.app_role}</strong><small>{permissions.isAdmin ? 'إدارة كاملة' : permissions.isUser ? 'إدخال إنتاجية فقط' : 'قراءة فقط'}</small><span className="sidebar-creator-credit"><em>Designed & Developed by</em><b>Eng. Girgis Remon</b></span></div></div>
         <div className="sidebar-utility-actions">
           <button className="icon-btn" type="button" onClick={toggleTheme} title={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-label={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}>
             {isDark ? <Sun size={18} /> : <Moon size={18} />}

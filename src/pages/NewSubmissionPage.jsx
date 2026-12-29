@@ -60,18 +60,11 @@ export default function NewSubmissionPage() {
       p_worker_ids: team.worker,
       p_source: 'react_dashboard',
       p_client_request_id: requestRef.current.id,
+      p_note: String(form.note || '').trim(),
     })
 
-    const operationNote = String(form.note || '').trim()
-    if (operationNote) {
-      try {
-        await appService.saveSubmissionNote(result.id, operationNote)
-        await queryClient.invalidateQueries({ queryKey: ['cycle-data'] })
-        await queryClient.invalidateQueries({ queryKey: ['person-full-details'] })
-      } catch {
-        throw new Error('تم حفظ العملية، لكن تعذر حفظ الملاحظة. اضغط حفظ مرة أخرى لإكمال الملاحظة بدون إنشاء عملية مكررة.')
-      }
-    }
+    // The first note is saved atomically with the new submission.
+    await queryClient.invalidateQueries({ queryKey: ['person-full-details'] })
 
     requestRef.current = { fingerprint: null, id: null }
 

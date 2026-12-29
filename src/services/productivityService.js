@@ -35,7 +35,7 @@ export const productivityService = {
   },
 
   async createSubmission(payload) {
-    const result = unwrap(await supabase.rpc('create_productivity_submission', payload))
+    const result = unwrap(await supabase.rpc('create_productivity_submission_with_note', { ...payload, p_note: payload.p_note || '' }))
     await invalidateProductivity(queryClient)
     return result
   },

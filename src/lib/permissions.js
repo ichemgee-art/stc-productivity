@@ -1,7 +1,8 @@
 export const permissionsFor = (appRole) => ({
   isAdmin: appRole === 'admin',
   isViewer: appRole === 'viewer',
-  canCreateSubmission: appRole === 'admin',
+  isUser: appRole === 'data_entry',
+  canCreateSubmission: appRole === 'admin' || appRole === 'data_entry',
   canEditSubmission: appRole === 'admin',
   canDeleteSubmission: appRole === 'admin',
   canReviewSubmission: appRole === 'admin',
