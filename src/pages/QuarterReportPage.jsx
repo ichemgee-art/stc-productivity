@@ -12,7 +12,7 @@ import { useCycle } from '../context/CycleContext'
 import { useFeedback } from '../context/FeedbackContext'
 import { appService } from '../services/appService'
 import { exportExecutiveExcel } from '../lib/exporters'
-import { date, money, monthName, number, roleLabels } from '../lib/format'
+import { date, money, monthName, number, roleLabels, weekdayName } from '../lib/format'
 import { smartIncludes } from '../lib/smartSearch'
 
 
@@ -683,12 +683,12 @@ export default function QuarterReportPage() {
 
               <label>
                 <span>من تاريخ</span>
-                <input type="date" value={filters.dateFrom} onChange={(event) => setFilter('dateFrom', event.target.value)} />
+                <input type="date" value={filters.dateFrom} onChange={(event) => setFilter('dateFrom', event.target.value)} />{filters.dateFrom && <small className="date-day-hint">{weekdayName(filters.dateFrom)}</small>}
               </label>
 
               <label>
                 <span>إلى تاريخ</span>
-                <input type="date" value={filters.dateTo} onChange={(event) => setFilter('dateTo', event.target.value)} />
+                <input type="date" value={filters.dateTo} onChange={(event) => setFilter('dateTo', event.target.value)} />{filters.dateTo && <small className="date-day-hint">{weekdayName(filters.dateTo)}</small>}
               </label>
 
               <label>

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2 } from 'lucide-react'
 import { appService } from '../services/appService'
+import { date } from '../lib/format'
 import SubmissionForm from '../components/SubmissionForm'
 
 function newRequestId() {
@@ -93,7 +94,7 @@ export default function NewSubmissionPage() {
           <span className="saved-receipt__icon"><CheckCircle2 size={24} /></span>
           <div className="saved-receipt__copy">
             <strong>{lastSaved.duplicatePrevented ? 'تم منع تسجيل العملية مرتين' : 'تم حفظ آخر عملية بنجاح'}</strong>
-            <p>{lastSaved.project} · {lastSaved.section} · {lastSaved.meters} متر · إجمالي {lastSaved.total.toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م</p>
+            <p>{date(lastSaved.work_date)} · {lastSaved.project} · {lastSaved.section} · {lastSaved.meters} متر · إجمالي {lastSaved.total.toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م</p>
           </div>
           <button className="saved-receipt__close" type="button" onClick={() => setLastSaved(null)}>×</button>
         </section>

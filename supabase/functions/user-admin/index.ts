@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: profiles, error: profilesError } = await adminClient
         .from("profiles")
-        .select("user_id,display_name,app_role")
+        .select("user_id,display_name,app_role,can_manage_project_progress")
       if (profilesError) throw profilesError
 
       const profileMap = new Map((profiles || []).map((item) => [item.user_id, item]))
@@ -73,6 +73,7 @@ Deno.serve(async (req: Request) => {
           email: user.email || "",
           display_name: appProfile?.display_name || user.user_metadata?.display_name || user.email || "مستخدم",
           app_role: appProfile?.app_role || null,
+          can_manage_project_progress: appProfile?.can_manage_project_progress === true,
           created_at: user.created_at,
           last_sign_in_at: user.last_sign_in_at || null,
           email_confirmed_at: user.email_confirmed_at || null,
@@ -140,7 +141,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: existingProfile, error: existingProfileError } = await adminClient
         .from("profiles")
-        .select("display_name")
+        .select("display_name,can_manage_project_progress")
         .eq("user_id", userId)
         .maybeSingle()
       if (existingProfileError) throw existingProfileError
@@ -150,9 +151,22 @@ Deno.serve(async (req: Request) => {
         user_id: userId,
         display_name: displayName,
         app_role: role,
+        can_manage_project_progress: role === "data_entry" && existingProfile?.can_manage_project_progress === true,
       }, { onConflict: "user_id" })
       if (error) throw error
 
+      return json({ ok: true })
+    }
+
+    if (action === "update_project_progress_access") {
+      const userId = String(body.user_id || "")
+      if (!userId || typeof body.enabled !== "boolean") return json({ error: "طلب غير صالح" }, 400)
+      const { data: changed, error } = await adminClient.from("profiles")
+        .update({ can_manage_project_progress: body.enabled })
+        .eq("user_id", userId).eq("app_role", "data_entry")
+        .select("user_id").maybeSingle()
+      if (error) throw error
+      if (!changed) return json({ error: "الصلاحية الإضافية متاحة لحسابات User فقط" }, 400)
       return json({ ok: true })
     }
 

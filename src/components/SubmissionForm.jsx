@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Check, CheckCircle2, Layers3, LoaderCircle, MessageSquareText } from 'lucide-react'
 import PeoplePicker from './PeoplePicker'
 import { roleHistoryMap, roleOnDate, teamForWorkDate } from '../lib/personPromotions'
-import { number } from '../lib/format'
+import { date, weekdayName, number } from '../lib/format'
 import { calculateSubmissionPreview } from '../lib/calculations'
 import { useFeedback } from '../context/FeedbackContext'
 import { playFeedbackSound } from '../lib/feedbackSound'
@@ -205,6 +205,7 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
           <label className="field">
             <span>التاريخ</span>
             <input type="date" max={businessToday || undefined} required value={form.work_date} onChange={(e) => setField('work_date', e.target.value)} />
+            {form.work_date && <small className="date-day-hint">{weekdayName(form.work_date)}</small>}
           </label>
           <label className="field">
             <span>المشروع</span>
@@ -289,7 +290,7 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
         </div>
         {mode === 'edit' ? <div className="form-hint">أي تعديل في بيانات العملية يعيد حالة المراجعة تلقائيًا إلى «لم تتم المراجعة» حتى يتم اعتمادها من جديد.</div> : null}
         <div className="review-grid">
-          <div><span>التاريخ</span><strong>{form.work_date || '—'}</strong></div>
+          <div><span>التاريخ</span><strong>{date(form.work_date)}</strong></div>
           <div><span>المشروع</span><strong>{form.project.trim() || '—'}</strong></div>
           <div><span>القطاع</span><strong>{form.section || '—'}</strong></div>
           <div><span>الأمتار</span><strong>{form.meters === '' ? '—' : number(preview.meters)}</strong></div>

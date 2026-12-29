@@ -161,7 +161,7 @@ export default function ProductivityPage() {
     if (project && row.project !== project) return false
     if (section && row.section !== section) return false
     if (review && row.review_status !== review) return false
-    if (!smartIncludes(queryText, row.project, row.section, row.engineers, row.technicians, row.assistants, row.workers, row.work_date, row.meters, row.price_per_meter, row.total, row.note)) return false
+    if (!smartIncludes(queryText, row.project, row.section, row.engineers, row.technicians, row.assistants, row.workers, row.work_date, date(row.work_date), row.meters, row.price_per_meter, row.total, row.note)) return false
     return true
   }), [rows, routeAlert, routeDateSet, project, section, review, queryText])
 
@@ -390,7 +390,7 @@ export default function ProductivityPage() {
           <div className="data-table-wrap productivity-scroll" ref={tableScrollRef}>
           <table className={`data-table table-density-${tableDensity}`}>
             <thead><tr>
-              <th className={pinClass('date')}>التاريخ</th>
+              <th className={pinClass('date','weekday-date-cell')}>اليوم والتاريخ</th>
               <th className={pinClass('project')}>المشروع</th>
               <th className={pinClass('engineers')}>المهندسين</th>
               <th className={pinClass('technicians')}>الفنيين</th>
@@ -407,7 +407,7 @@ export default function ProductivityPage() {
             <tbody>
               {filtered.map((row) => (
                 <tr key={row.id}>
-                  <td className={pinClass('date')}>{date(row.work_date)}</td>
+                  <td className={pinClass('date','weekday-date-cell')}>{date(row.work_date)}</td>
                   <td className={pinClass('project', 'strong-cell')}>{row.project}</td>
                   <td className={pinClass('engineers')}>{row.engineers || '—'}</td>
                   <td className={pinClass('technicians')}>{row.technicians || '—'}{row.technician_count ? <small className="count-chip">{row.technician_count}</small> : null}</td>

@@ -25,3 +25,13 @@ test('Viewer and unknown roles have no write or management permissions', () => {
     }
   }
 })
+
+test('Only the specifically enabled User can manage project progress without other privileges',()=>{
+  const special=permissionsFor('data_entry',true)
+  assert.equal(special.canCreateSubmission,true)
+  assert.equal(special.canManageProjectProgress,true)
+  assert.equal(special.canDeleteProjectProgress,true)
+  for(const key of ['canEditSubmission','canDeleteSubmission','canReviewSubmission','canManageUsers','canManageProjects','canManageAttendance','canViewAudit']) assert.equal(special[key],false,key)
+  assert.equal(permissionsFor('viewer',true).canManageProjectProgress,false)
+  assert.equal(permissionsFor('data_entry',false).canManageProjectProgress,false)
+})

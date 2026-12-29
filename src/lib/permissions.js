@@ -1,4 +1,4 @@
-export const permissionsFor = (appRole) => ({
+export const permissionsFor = (appRole, progressAccess = false) => ({
   isAdmin: appRole === 'admin',
   isViewer: appRole === 'viewer',
   isUser: appRole === 'data_entry',
@@ -11,8 +11,8 @@ export const permissionsFor = (appRole) => ({
   canManageAttendance: appRole === 'admin',
   canManageProjects: appRole === 'admin',
   canManageSections: appRole === 'admin',
-  canManageProjectProgress: appRole === 'admin',
-  canDeleteProjectProgress: appRole === 'admin',
+  canManageProjectProgress: appRole === 'admin' || (appRole === 'data_entry' && progressAccess === true),
+  canDeleteProjectProgress: appRole === 'admin' || (appRole === 'data_entry' && progressAccess === true),
   canSetActiveCycle: appRole === 'admin',
   canViewAudit: appRole === 'admin',
   canManageUsers: appRole === 'admin',

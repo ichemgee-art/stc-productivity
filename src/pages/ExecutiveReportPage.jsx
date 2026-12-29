@@ -8,7 +8,7 @@ import { useCycle } from '../context/CycleContext'
 import { useFeedback } from '../context/FeedbackContext'
 import { appService } from '../services/appService'
 import { exportExecutiveExcel } from '../lib/exporters'
-import { date, money, monthName, number, roleLabels } from '../lib/format'
+import { date, money, monthName, number, roleLabels, weekdayName } from '../lib/format'
 import { normalizeSearch, smartIncludes } from '../lib/smartSearch'
 import { projectCategoryLabel } from '../lib/projectProgress'
 
@@ -556,6 +556,7 @@ export default function ExecutiveReportPage() {
                 max={dateTo || undefined}
                 onChange={(event) => updateDateFrom(event.target.value)}
               />
+              {dateFrom && <small className="date-day-hint">{weekdayName(dateFrom)}</small>}
             </label>
             <label>
               <span>إلى تاريخ</span>
@@ -565,6 +566,7 @@ export default function ExecutiveReportPage() {
                 min={dateFrom || undefined}
                 onChange={(event) => updateDateTo(event.target.value)}
               />
+              {dateTo && <small className="date-day-hint">{weekdayName(dateTo)}</small>}
             </label>
           </div>
         </div>

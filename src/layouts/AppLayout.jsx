@@ -30,6 +30,7 @@ const pageTitles = {
   '/report': ['التقرير التنفيذي', 'حصر تاريخي كامل لأي مشروع من أول عملية لآخر عملية.'],
   '/quarter': ['حساب الكوارتر', 'اختيار 3 دورات وتحليلها في Dashboard واحدة شاملة.'],
   '/audit': ['سجل التعديلات', 'كل التغييرات ومن نفذها مع إمكانية الاسترجاع الآمن.'],
+  '/admin/user-activity': ['متابعة إدخالات المستخدمين', 'سجل الإنتاجية والنشاط الفعلي لكل حساب وتوقيت التسجيل بالقاهرة.'],
   '/admin/users': ['إدارة المستخدمين', 'إنشاء الحسابات وتغيير الصلاحيات وكلمات المرور بأمان.'],
   '/admin/system-usage': ['استهلاك النظام', 'متابعة مساحة قاعدة البيانات والتخزين وأرقام استخدام Supabase.'],
 }
@@ -161,6 +162,7 @@ export default function AppLayout() {
         { to: '/projects', label: 'المشاريع', icon: FolderKanban },
         { to: '/sections', label: 'القطاعات والأسعار', icon: Settings2 },
         ...(permissions.canViewAudit ? [{ to: '/audit', label: 'سجل التعديلات', icon: History }] : []),
+        ...(permissions.canViewAudit ? [{ to: '/admin/user-activity', label: 'متابعة إدخالات المستخدمين', icon: ClipboardList }] : []),
         ...(permissions.canManageUsers ? [{ to: '/admin/users', label: 'إدارة المستخدمين', icon: UsersRound }] : []),
         ...(permissions.isAdmin ? [{ to: '/admin/system-usage', label: 'استهلاك النظام', icon: HardDrive }] : []),
       ],
@@ -192,7 +194,7 @@ export default function AppLayout() {
         ))}
       </nav>
       <div className="sidebar-footer">
-        <div className="sidebar-role"><ShieldCheck size={17} /><div><strong>{roleLabels[profile?.app_role] || profile?.app_role}</strong><small>{permissions.isAdmin ? 'إدارة كاملة' : permissions.isUser ? 'إدخال إنتاجية فقط' : 'قراءة فقط'}</small><span className="sidebar-creator-credit"><em>Designed & Developed by</em><b>Eng. Girgis Remon</b></span></div></div>
+        <div className="sidebar-role"><ShieldCheck size={17} /><div><strong>{roleLabels[profile?.app_role] || profile?.app_role}</strong><small>{permissions.isAdmin ? 'إدارة كاملة' : permissions.isUser ? (permissions.canManageProjectProgress ? 'إنتاجية + متابعة المشاريع' : 'إدخال إنتاجية فقط') : 'قراءة فقط'}</small><span className="sidebar-creator-credit"><em>Designed & Developed by</em><b>Eng. Girgis Remon</b></span></div></div>
         <div className="sidebar-utility-actions">
           <button className="icon-btn" type="button" onClick={toggleTheme} title={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-label={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}>
             {isDark ? <Sun size={18} /> : <Moon size={18} />}

@@ -340,7 +340,7 @@ export default function DashboardPage() {
         tone: 'info',
         title: 'أيام أعلى من المعتاد',
         value: highDays.length,
-        text: `أعلى يوم: ${highDays[0][0]} · ${number(highDays[0][1])} م`,
+        text: `أعلى يوم: ${date(highDays[0][0])} · ${number(highDays[0][1])} م`,
         to: `/productivity?alert=high_days&dates=${encodeURIComponent(highDays.map(([day]) => day).join(','))}`,
       } : null,
     ].filter(Boolean)

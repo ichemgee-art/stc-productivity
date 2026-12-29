@@ -2,7 +2,7 @@ import { fetchAll, supabase, unwrap } from './serviceUtils'
 
 export const systemService = {
   async profile(userId) {
-    return unwrap(await supabase.from('profiles').select('display_name,app_role').eq('user_id', userId).single())
+    return unwrap(await supabase.from('profiles').select('display_name,app_role,can_manage_project_progress').eq('user_id', userId).single())
   },
 
   async availableCycles() {

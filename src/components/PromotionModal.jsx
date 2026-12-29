@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowUpRight, CalendarDays, ShieldCheck } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { appService } from '../services/appService'
-import { date, money, roleLabels } from '../lib/format'
+import { date, money, roleLabels, weekdayName } from '../lib/format'
 import { promotionRoles, previousDay } from '../lib/personPromotions'
 import { useFeedback } from '../context/FeedbackContext'
 import Modal from './Modal'
@@ -52,7 +52,7 @@ export default function PromotionModal({person,onClose}){
    <form className="modal-form promotion-form" onSubmit={e=>{e.preventDefault();if(!busy&&newRole&&effectiveOn)preview.mutate(input)}}>
     <div className="promotion-role-pair"><span><small>الدور الحالي</small><b>{roleLabels[oldRole]}</b></span><ArrowUpRight size={22}/><span><small>الدور الجديد</small><b>{roleLabels[newRole]||'—'}</b></span></div>
     <label className="field"><span>الترقية إلى</span><select value={newRole} disabled={busy} onChange={e=>change(setNewRole,e.target.value)}>{options.map(r=><option value={r} key={r}>{roleLabels[r]}</option>)}</select></label>
-    <label className="field"><span><CalendarDays size={15}/> تاريخ بدء الدور الجديد (اليوم المحدد مشمول)</span><input type="date" value={effectiveOn} max={cairoToday()} required disabled={busy} onChange={e=>change(setEffectiveOn,e.target.value)}/></label>
+    <label className="field"><span><CalendarDays size={15}/> تاريخ بدء الدور الجديد (اليوم المحدد مشمول)</span><input type="date" value={effectiveOn} max={cairoToday()} required disabled={busy} onChange={e=>change(setEffectiveOn,e.target.value)}/>{effectiveOn && <small className="date-day-hint">{weekdayName(effectiveOn)}</small>}</label>
     <div className="form-hint"><ShieldCheck size={16}/> الدور السابق مستمر حتى {effectiveOn?date(previousDay(effectiveOn)):'—'}، والدور الجديد من {effectiveOn?date(effectiveOn):'—'}.</div>
     <button type="submit" className="btn btn-secondary" disabled={busy||!newRole||!effectiveOn}>{preview.isPending?'جاري المعاينة...':'معاينة التأثير المالي'}</button>
     {plan&&<><Preview plan={plan}/><label className="toggle-row"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/><span>راجعت التوزيع قبل وبعد وأوافق على الترقية وتحديث المستحقات المتأثرة فقط.</span></label><button className="btn btn-primary" type="button" disabled={!confirmed||busy} onClick={()=>apply.mutate({...input,token:plan.token})}>{apply.isPending?'جاري الاعتماد...':'اعتماد الترقية وإعادة التوزيع'}</button></>}

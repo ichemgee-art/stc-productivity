@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardPlus, Eye, KeyRound, Pencil, ShieldCheck, Trash2, UserPlus, UsersRound } from 'lucide-react'
+import { dateTime } from '../lib/format'
 import { userAdminService } from '../services/userAdminService'
 import { useFeedback } from '../context/FeedbackContext'
 import { useAuth } from '../context/AuthContext'
@@ -14,17 +15,7 @@ const roleOptions = [
 
 const roleMeta = Object.fromEntries(roleOptions.map((item) => [item.value, item]))
 
-const formatLastSeen = (value) => {
-  if (!value) return 'لم يسجل دخول بعد'
-  try {
-    return new Intl.DateTimeFormat('ar-EG', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date(value))
-  } catch {
-    return value
-  }
-}
+const formatLastSeen = (value) => value ? dateTime(value) : 'لم يسجل دخول بعد'
 
 export default function UsersAdminPage() {
   const queryClient = useQueryClient()
@@ -75,6 +66,15 @@ export default function UsersAdminPage() {
       feedback.success('تم تحديث صلاحية المستخدم')
     },
     onError: (error) => feedback.error(error.message || 'تعذر تحديث الصلاحية'),
+  })
+
+  const projectAccessMutation = useMutation({
+    mutationFn: ({ userId, enabled }) => userAdminService.updateProjectProgressAccess(userId, enabled),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['admin-users'] })
+      feedback.success('تم تحديث صلاحية متابعة المشاريع')
+    },
+    onError: (error) => feedback.error(error.message || 'تعذر تحديث صلاحية متابعة المشاريع'),
   })
 
   const displayNameMutation = useMutation({
@@ -151,7 +151,7 @@ export default function UsersAdminPage() {
         <div className="panel-header">
           <div>
             <h3>الحسابات</h3>
-            <p>Admin: إدارة كاملة · User: قراءة وإدخال إنتاجية جديدة فقط · Viewer: قراءة فقط. التعديل والحذف والاعتماد للـ Admin فقط.</p>
+            <p>Admin: إدارة كاملة · User: قراءة وإدخال إنتاجية جديدة فقط · Viewer: قراءة فقط. تعديل الإنتاجية وحذفها واعتمادها للـ Admin فقط. يمكن منح User صلاحية متابعة المشاريع بشكل مستقل.</p>
           </div>
           <button className="btn btn-ghost btn-sm" type="button" onClick={() => usersQuery.refetch()} disabled={usersQuery.isFetching}>
             {usersQuery.isFetching ? 'جاري التحديث...' : 'تحديث'}
@@ -193,6 +193,7 @@ export default function UsersAdminPage() {
                         <div className={`user-role-badge role-${user.app_role || 'none'}`}>
                           <strong>{meta.label}</strong>
                           <small>{meta.description}</small>
+                          {user.app_role === 'data_entry' && <label className="project-access-toggle"><input type="checkbox" checked={user.can_manage_project_progress === true} disabled={projectAccessMutation.isPending || roleMutation.isPending} onChange={event => projectAccessMutation.mutate({ userId: user.id, enabled: event.target.checked })}/> <span>إضافة وتعديل وحذف متابعة المشاريع</span></label>}
                         </div>
                       </td>
                       <td>{formatLastSeen(user.last_sign_in_at)}</td>

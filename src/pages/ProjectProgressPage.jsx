@@ -13,11 +13,7 @@ import ExportButtons from '../components/ExportButtons'
 import { smartIncludes } from '../lib/smartSearch'
 import { useSessionState } from '../lib/sessionCache'
 
-const displayDate = (value) => {
-  if (!value) return '—'
-  const [y, m, d] = String(value).split('-')
-  return y && m && d ? `${d}/${m}/${y}` : value
-}
+import { date as displayDate } from '../lib/format'
 
 const displayNumber = (value) => {
   if (value == null || value === '') return '—'

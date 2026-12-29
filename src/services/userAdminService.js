@@ -40,6 +40,10 @@ export const userAdminService = {
     })
   },
 
+  async updateProjectProgressAccess(userId, enabled) {
+    return invokeUserAdmin({ action: 'update_project_progress_access', user_id: userId, enabled })
+  },
+
   async updateDisplayName(userId, displayName) {
     return invokeUserAdmin({
       action: 'update_display_name',

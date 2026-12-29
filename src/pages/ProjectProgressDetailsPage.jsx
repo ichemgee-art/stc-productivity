@@ -13,11 +13,7 @@ import EmptyState from '../components/EmptyState'
 import { useAuth } from '../context/AuthContext'
 import { useFeedback } from '../context/FeedbackContext'
 
-const displayDate = (value) => {
-  if (!value) return '—'
-  const [y, m, d] = String(value).split('-')
-  return y && m && d ? `${d}/${m}/${y}` : value
-}
+import { date as displayDate } from '../lib/format'
 
 const displayNumber = (value) => {
   if (value == null || value === '') return '—'
@@ -227,7 +223,7 @@ export default function ProjectProgressDetailsPage() {
         'اسم الملف': item.file_name,
         'النوع': attachmentType(item.mime_type, item.file_name),
         'الحجم': fileSize(item.file_size),
-        'تاريخ الرفع': displayDate(item.created_at?.slice(0, 10)),
+        'تاريخ الرفع': displayDate(item.created_at),
       })),
     },
   ]

@@ -1,6 +1,7 @@
 import writeExcelFile from 'write-excel-file/browser'
 import html2canvas from 'html2canvas'
 import { jsPDF } from 'jspdf'
+import { dateTime } from './format'
 import { renderPdfPagesFromUrl } from './pdfPreview'
 
 const safeName = (value) => String(value || 'export').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80)
@@ -502,13 +503,7 @@ export async function exportTablePdf({ filename, sheets }) {
   const pageSize = maxColumns >= 9 ? 'A3 landscape' : 'A4 landscape'
   const fontSize = maxColumns >= 14 ? 7.4 : maxColumns >= 11 ? 7.9 : maxColumns >= 8 ? 8.5 : 9.2
   const cellPadding = maxColumns >= 12 ? '4.4px 3.2px' : '5.2px 4px'
-  const generatedAt = new Date().toLocaleString('ar-EG', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const generatedAt = dateTime(new Date())
 
   const totalRows = printableSheets.reduce((sum, sheet) => sum + (sheet.rows?.length || 0), 0)
   const reportTitle = printableSheets.length === 1

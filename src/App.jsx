@@ -19,6 +19,7 @@ const QuarterReportPage = lazy(() => import('./pages/QuarterReportPage'))
 const ProjectProgressPage = lazy(() => import('./pages/ProjectProgressPage'))
 const NewProjectProgressPage = lazy(() => import('./pages/NewProjectProgressPage'))
 const UsersAdminPage = lazy(() => import('./pages/UsersAdminPage'))
+const UserActivityPage = lazy(() => import('./pages/UserActivityPage'))
 const SystemUsagePage = lazy(() => import('./pages/SystemUsagePage'))
 const ProjectProgressDetailsPage = lazy(() => import('./pages/ProjectProgressDetailsPage'))
 
@@ -46,6 +47,11 @@ function RequireCreate({ children }) {
   return permissions.canCreateSubmission ? children : <Navigate to="/" replace />
 }
 
+function RequireProjectProgress({ children }) {
+  const { permissions } = useAuth()
+  return permissions.canManageProjectProgress ? children : <Navigate to="/" replace />
+}
+
 function RequireAdmin({ children }) {
   const { permissions } = useAuth()
   return permissions.isAdmin ? children : <Navigate to="/" replace />
@@ -69,7 +75,7 @@ export default function App() {
         <Route path="people/worker" element={<PeoplePage key="worker" role="worker" />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="project-progress" element={<ProjectProgressPage />} />
-        <Route path="project-progress/new" element={<RequireAdmin><NewProjectProgressPage /></RequireAdmin>} />
+        <Route path="project-progress/new" element={<RequireProjectProgress><NewProjectProgressPage /></RequireProjectProgress>} />
         <Route path="project-progress/:recordId" element={<ProjectProgressDetailsPage />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="sections" element={<SectionsPage />} />
@@ -78,6 +84,7 @@ export default function App() {
         <Route path="quarter" element={<QuarterReportPage />} />
         <Route path="audit" element={<RequireAdmin><AuditPage /></RequireAdmin>} />
         <Route path="admin/users" element={<RequireAdmin><UsersAdminPage /></RequireAdmin>} />
+        <Route path="admin/user-activity" element={<RequireAdmin><UserActivityPage /></RequireAdmin>} />
         <Route path="admin/system-usage" element={<RequireAdmin><SystemUsagePage /></RequireAdmin>} />
       </Route>
       <Route path="*" element={<Navigate to={session ? '/' : '/login'} replace />} />

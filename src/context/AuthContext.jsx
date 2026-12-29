@@ -101,7 +101,7 @@ export function AuthProvider({ children }) {
     activeUserId.current = null
     return supabase.auth.signOut()
   }
-  const permissions = useMemo(() => permissionsFor(profile?.app_role), [profile?.app_role])
+  const permissions = useMemo(() => permissionsFor(profile?.app_role, profile?.can_manage_project_progress), [profile?.app_role, profile?.can_manage_project_progress])
 
   const value = useMemo(() => ({
     session,

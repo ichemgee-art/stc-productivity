@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { BriefcaseBusiness, CalendarCheck2, CalendarX2, CircleDollarSign, Ruler, Search, RotateCcw } from 'lucide-react'
 import { appService } from '../services/appService'
-import { date, money, number, roleLabels } from '../lib/format'
+import { date, money, number, roleLabels, weekdayName } from '../lib/format'
 import Modal from './Modal'
 import EmptyState from './EmptyState'
 import ExportButtons from './ExportButtons'
@@ -234,8 +234,8 @@ export default function PersonDetailsModal({ person, selectedCycle, monthKey, on
               <label className="hr-filter-field"><span>الحالة</span><select value={attendanceStatus} onChange={(e) => setAttendanceStatus(e.target.value)}><option value="">كل الحالات</option><option value="present">حاضر</option><option value="absent">غياب</option><option value="upcoming">قادم</option></select></label>
             )}
 
-            <label className="hr-filter-field hr-date-field"><span>من</span><input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
-            <label className="hr-filter-field hr-date-field"><span>إلى</span><input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
+            <label className="hr-filter-field hr-date-field"><span>من</span><input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />{fromDate && <small className="date-day-hint">{weekdayName(fromDate)}</small>}</label>
+            <label className="hr-filter-field hr-date-field"><span>إلى</span><input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />{toDate && <small className="date-day-hint">{weekdayName(toDate)}</small>}</label>
 
             <div className="hr-toolbar-actions">
               <button className="btn btn-ghost btn-sm clear-filters-btn" type="button" onClick={clearFilters}><RotateCcw size={15} /> مسح الفلاتر</button>

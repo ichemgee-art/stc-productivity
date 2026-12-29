@@ -8,7 +8,7 @@ declare
   alias_name text; alias_project_id uuid; active_section text; submission_result jsonb;
 begin
   select user_id into admin_id from public.profiles where app_role='admin' limit 1;
-  select user_id into entry_id from public.profiles where app_role='data_entry' limit 1;
+  select user_id into entry_id from public.profiles where app_role='data_entry' and not can_manage_project_progress limit 1;
   select user_id into viewer_id from public.profiles where app_role='viewer' limit 1;
   assert admin_id is not null, 'admin fixture required';
   perform set_config('request.jwt.claim.sub',admin_id::text,true);

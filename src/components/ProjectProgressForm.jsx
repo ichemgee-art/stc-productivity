@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Building2, Calculator, Check, CheckCircle2, Clock, Database, FileImage, FileSpreadsheet, FileText, Layers, Link2, Paperclip, PenLine, Save, Trash2, UploadCloud, X } from 'lucide-react'
 
+import { date, weekdayName } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 import { PROJECT_PROGRESS_CATEGORIES, progressRequest } from '../lib/projectProgress'
 import { clearSessionCache, useSessionState } from '../lib/sessionCache'
@@ -357,6 +358,7 @@ export default function ProjectProgressForm({
           <label className="field">
             <span>تاريخ المتابعة <b className="progress-required">*</b></span>
             <input required type="date" max={businessToday || undefined} value={form.report_date} onChange={(e) => setField('report_date', e.target.value)} />
+            {form.report_date && <small className="date-day-hint">{weekdayName(form.report_date)}</small>}
           </label>
 
           <div className="progress-mode-field progress-field-wide">
@@ -561,9 +563,9 @@ export default function ProjectProgressForm({
 
         {detailTab === 'reviews' ? (
           <div className="progress-review-list-form progress-detail-panel">
-            <label><span><strong>م. يحيي حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_yahya_date} onChange={(e) => setField('review_yahya_date', e.target.value)} /></label>
-            <label><span><strong>م. مارينا سامي</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_marina_date} onChange={(e) => setField('review_marina_date', e.target.value)} /></label>
-            <label><span><strong>م. عبدالرحمن حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_abdelrahman_date} onChange={(e) => setField('review_abdelrahman_date', e.target.value)} /></label>
+            <label><span><strong>م. يحيي حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_yahya_date} onChange={(e) => setField('review_yahya_date', e.target.value)} />{form.review_yahya_date && <small className="date-day-hint">{weekdayName(form.review_yahya_date)}</small>}</label>
+            <label><span><strong>م. مارينا سامي</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_marina_date} onChange={(e) => setField('review_marina_date', e.target.value)} />{form.review_marina_date && <small className="date-day-hint">{weekdayName(form.review_marina_date)}</small>}</label>
+            <label><span><strong>م. عبدالرحمن حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_abdelrahman_date} onChange={(e) => setField('review_abdelrahman_date', e.target.value)} />{form.review_abdelrahman_date && <small className="date-day-hint">{weekdayName(form.review_abdelrahman_date)}</small>}</label>
           </div>
         ) : null}
 
@@ -637,7 +639,7 @@ export default function ProjectProgressForm({
           <div className="progress-wizard-summary__head">
             <span>ملخص المتابعة</span>
             <strong>{projectDisplayName}</strong>
-            <small>{form.report_date || 'بدون تاريخ'}</small>
+            <small>{form.report_date ? date(form.report_date) : 'بدون تاريخ'}</small>
           </div>
 
           <div className="progress-wizard-summary__status">

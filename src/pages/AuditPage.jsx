@@ -5,7 +5,7 @@ import { appService } from '../services/appService'
 import { useSessionState } from '../lib/sessionCache'
 import { useFeedback } from '../context/FeedbackContext'
 import { smartIncludes } from '../lib/smartSearch'
-import { date, money, number, roleLabels } from '../lib/format'
+import { date, dateTime, cairoDateKey, weekdayName, money, number, roleLabels } from '../lib/format'
 import EmptyState from '../components/EmptyState'
 
 const actionLabels = {
@@ -52,24 +52,7 @@ const fieldDefs = [
   ['active', 'الحالة', (v) => v ? 'نشط' : 'معطل'],
 ]
 
-const fmtTime = (value) => {
-  if (!value) return '—'
-  try {
-    return new Intl.DateTimeFormat('ar-EG', {
-      dateStyle: 'medium',
-      timeStyle: 'medium',
-      timeZone: 'Africa/Cairo',
-    }).format(new Date(value))
-  } catch {
-    return value
-  }
-}
-
-const cairoDay = { format(value) {
-  const parts = new Intl.DateTimeFormat('en-CA', {year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Africa/Cairo'}).formatToParts(value)
-  const part = (type) => parts.find(p => p.type === type)?.value || ''
-  return [part('year'), part('month'), part('day')].join('-')
-} }
+const fmtTime = dateTime
 
 const normalize = (value) => value == null ? '' : String(value)
 
@@ -373,7 +356,7 @@ export default function AuditPage() {
     if (action && row.action !== action) return false
     if (entity && row.entity_type !== entity) return false
     if (actor && row.user_id !== actor) return false
-    const day = cairoDay.format(new Date(row.occurred_at))
+    const day = cairoDateKey(row.occurred_at)
     if (fromDate && day < fromDate || toDate && day > toDate) return false
     const s = row.entity_type === 'submission' ? snapshots(row) : null
     const context = contexts.get(row.id)
@@ -430,8 +413,8 @@ export default function AuditPage() {
             <option value="">كل الأشخاص المتأثرين</option>
             {[...names].sort((a,b)=>a[1].localeCompare(b[1],'ar')).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <label className="audit-filter-date">من <input type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/></label>
-          <label className="audit-filter-date">إلى <input type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></label>
+          <label className="audit-filter-date">من <input type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/>{fromDate && <small className="date-day-hint">{weekdayName(fromDate)}</small>}</label>
+          <label className="audit-filter-date">إلى <input type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/>{toDate && <small className="date-day-hint">{weekdayName(toDate)}</small>}</label>
           <label className="audit-filter-financial"><input type="checkbox" checked={financialOnly} onChange={e=>setFinancialOnly(e.target.checked)}/> التغييرات المالية فقط</label>
           <span className="audit-count">{filtered.length} حدث</span>
         </div>
