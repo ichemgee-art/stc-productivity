@@ -14,3 +14,7 @@ test('inclusive review dates, ranges and missing fields',()=>{
  assert.ok(matches(r,{when:'review_abdelrahman_date',reviewed:'no'}))
  assert.equal(sortProjects([{execution_percent:null},r],'execution_percent:asc')[0],r)
 })
+test('reviewer selection requires a recorded review unless missing is requested',()=>{
+ assert.ok(matches(r,{when:'review_marina_date'}))
+ assert.ok(!matches(r,{when:'review_abdelrahman_date'}))
+})

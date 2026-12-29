@@ -47,6 +47,7 @@ export function matches(r,f={}) {
     }
   }
   const dates=f.when&&f.when!=='any'?[r[f.when]]:reviewKeys.map(k=>r[k])
+  if(f.when && !f.reviewed && !dates.some(Boolean))return false
   if(f.reviewed && dates.some(Boolean)!==(f.reviewed==='yes'))return false
   if((f.from||f.to)&&!dates.some(d=>d&&(!f.from||d>=f.from)&&(!f.to||d<=f.to)))return false
   return true

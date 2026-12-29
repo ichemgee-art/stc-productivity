@@ -24,7 +24,7 @@ const displayNumber = (value) => {
 }
 
 const categories=[...PROJECT_PROGRESS_CATEGORIES,{value:'unknown',label:'غير مصنف',shortLabel:'غير مصنف'}]
-const labels={search:'البحث',number:'رقم المشروع',location:'الموقع',responsible_team:'الطاقم',contract_type:'نوع التعاقد',source:'مصدر التسجيل',execution_mode:'التنفيذ',files:'المرفقات',when:'التاريخ',reviewed:'التاريخ مسجل',from:'من',to:'إلى',min:'أقل نسبة %',max:'أعلى نسبة %',low:'أقل قيمة عقد',high:'أعلى قيمة عقد'}
+const labels={search:'البحث',number:'رقم المشروع',location:'الموقع',responsible_team:'الطاقم',contract_type:'نوع التعاقد',source:'مصدر التسجيل',execution_mode:'التنفيذ',files:'المرفقات',when:'تاريخ المتابعة أو المراجع',reviewed:'وجود التاريخ',from:'من',to:'إلى',min:'أقل نسبة %',max:'أعلى نسبة %',low:'أقل قيمة عقد',high:'أعلى قيمة عقد'}
 const options={execution_mode:{linked:'تلقائي',manual:'يدوي'},source:{excel_import:'Excel',app:'النظام'},files:{yes:'يوجد',no:'بدون'},when:{...reviewers,report_date:'تاريخ المتابعة',latest:'آخر مراجعة'},reviewed:{yes:'نعم',no:'لا'}}
 const orders={'display_number:asc':'رقم المشروع','project:asc':'اسم المشروع','latest:desc':'الأحدث مراجعة','latest:asc':'الأقدم مراجعة','report_date:desc':'الأحدث متابعة','execution_percent:desc':'الأعلى تنفيذًا','execution_percent:asc':'الأقل تنفيذًا','contract_value:desc':'الأعلى قيمة'}
 const meters=n=>n==null?'—':displayNumber(n)+' م'
@@ -95,8 +95,8 @@ export default function ProjectProgressPage() {
   const filtered=useMemo(()=>sortProjects(base.filter(r=>!cats.length||cats.includes(categoryOf(r))),sort),[base,cats,sort])
   const active=Object.entries(f).filter(([,v])=>v)
   const allOpen=filtered.length>0&&filtered.every(r=>opened.includes(r.id))
-  const select=(k,values=options[k])=><label key={k}>{labels[k]}<select value={f[k]||''} onChange={e=>set(k,e.target.value)}><option value="">{k==='when'?'أي مراجعة':'الكل'}</option>{Object.entries(values).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
-  const field=(k,type='number')=><label key={k}>{labels[k]}<input type={type} min={type==='number'?0:undefined} step={type==='number'?'any':undefined} value={f[k]||''} onChange={e=>set(k,e.target.value)}/></label>
+  const select=(k,values=options[k])=><label key={k}>{labels[k]}<select value={f[k]||''} onChange={e=>set(k,e.target.value)}><option value="">{k==='when'?'أي مراجعة':k==='reviewed'&&f.when?'مسجل':'الكل'}</option>{Object.entries(values).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
+  const field=(k,type='number')=><label key={k}>{labels[k]}<input type={type} min={type==='number'?0:undefined} step={type==='number'?'any':undefined} value={f[k]||''} onChange={e=>set(k,e.target.value)}/>{type==='date'&&f[k]&&<small>{displayDate(f[k])}</small>}</label>
   const invalid=(f.from&&f.to&&f.from>f.to)||[['min','max'],['low','high']].some(([a,b])=>f[a]&&f[b]&&+f[a]>+f[b])
   const excelSheets = useMemo(() => [{
     name: 'متابعة المشاريع',
@@ -210,11 +210,11 @@ export default function ProjectProgressPage() {
         {categories.map(c=><button key={c.value} className={'status-'+c.value} title={c.label} aria-pressed={cats.includes(c.value)} onClick={()=>toggle(c.value)}><i/>{c.shortLabel}<b>{base.filter(r=>categoryOf(r)===c.value).length}</b></button>)}
       </div>
       {advanced&&<div className="pf-fields">
-        {field('number','text')}
+        <div>{field('number','text')}
         {['location','contract_type','responsible_team'].map(k=>select(k,Object.fromEntries([['__none__','غير مسجل'],...[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(v=>[v,v])])))}
-        {select('execution_mode')}{select('source')}{select('files')}
-        {select('when')}{select('reviewed')}{field('from','date')}{field('to','date')}
-        {field('min')}{field('max')}{field('low')}{field('high')}
+        </div><div>{select('execution_mode')}{select('source')}{select('files')}</div>
+        <div>{select('when')}{select('reviewed')}{field('from','date')}{field('to','date')}</div>
+        <div>{field('min')}{field('max')}{field('low')}{field('high')}</div>
       </div>}
       {(active.length>0||cats.length>0)&&<div className="pf-chips">
         {cats.map(c=><button key={c} onClick={()=>toggle(c)}>{projectCategoryLabel(c)} <X size={13}/></button>)}
