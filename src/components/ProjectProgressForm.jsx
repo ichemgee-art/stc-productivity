@@ -1,3 +1,4 @@
+import { checkProgressIdentity, checkProgressNumbers, checkProgressDetails, checkAttachments } from '../lib/validation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, Building2, Calculator, Check, CheckCircle2, Clock, Database, FileImage, FileSpreadsheet, FileText, Handshake, Layers, Link2, Paperclip, PenLine, Save, Trash2, UploadCloud, X } from 'lucide-react'
 
@@ -37,7 +38,6 @@ const emptyForm = {
 const toInput = (value) => value == null ? '' : String(value)
 
 const MAX_ATTACHMENTS = 5
-const MAX_ATTACHMENT_SIZE = 15 * 1024 * 1024
 const attachmentKind = (mimeType, fileName = '') => {
   const name = String(fileName || '').toLowerCase()
   if (mimeType === 'application/pdf' || name.endsWith('.pdf')) return 'PDF'
@@ -173,12 +173,7 @@ export default function ProjectProgressForm({
     const incoming = Array.from(files || [])
     if (!incoming.length) return
 
-    const oversized = incoming.find((file) => file.size > MAX_ATTACHMENT_SIZE)
-    if (oversized) return setError(`الملف ${oversized.name} أكبر من 15MB`)
-
-    if (attachmentCount + incoming.length > MAX_ATTACHMENTS) {
-      return setError(`متاح ${Math.max(0, MAX_ATTACHMENTS - attachmentCount)} مرفق فقط — الحد الأقصى 5 مرفقات لكل متابعة مشروع`)
-    }
+    try { checkAttachments(incoming, attachmentCount) } catch (err) { return setError(err.message) }
 
     setError('')
     setNewFiles((current) => [...current, ...incoming])
@@ -214,20 +209,17 @@ export default function ProjectProgressForm({
   const moveToStep = (targetStep) => {
     setError('')
 
-    if (targetStep > currentStep && currentStep === 1) {
-      if (projectMode === 'linked' && !form.project_id) return setError('اختار المشروع من قائمة المشاريع قبل ما تكمل')
-      if (projectMode === 'manual' && !form.project_name.trim() && !(initial?.source === 'excel_import' && initial?.legacy_excel_row)) {
-        return setError('اكتب اسم المشروع الجديد قبل ما تكمل')
+    if (targetStep > currentStep) {
+      try {
+        const allowUnnamed = Boolean(initial?.source === 'excel_import' && initial?.legacy_excel_row)
+        if (currentStep === 1) {
+          checkProgressIdentity(form, projectMode, allowUnnamed)
+          if (projectMode === 'linked' && !selectedProject) throw new Error('المشروع المختار غير موجود في القائمة')
+        }
+        if (currentStep === 2) checkProgressNumbers(form, projectMode)
+      } catch (err) {
+        return setError(err.message)
       }
-      if (!form.project_category) return setError('اختار حالة المشروع قبل ما تكمل')
-    }
-
-    if (targetStep > currentStep && currentStep === 2) {
-      if (form.contract_quantity !== '' && Number(form.contract_quantity) < 0) return setError('كميات التعاقد لا يمكن أن تكون سالبة')
-      if (form.original_contract_quantity !== '' && Number(form.original_contract_quantity) < 0) return setError('كمية التعاقد الأصلية لا يمكن أن تكون سالبة')
-      if (form.contract_value !== '' && Number(form.contract_value) < 0) return setError('قيمة العقد لا يمكن أن تكون سالبة')
-      if (projectMode === 'linked' && Number(form.historical_before_system || 0) < 0) return setError('منفذ قبل السيستم لا يمكن أن يكون سالبًا')
-      if (projectMode === 'manual' && Number(form.manual_executed_quantity || 0) < 0) return setError('الكميات المنفذة لا يمكن أن تكون سالبة')
     }
 
     setCurrentStep(Math.max(1, Math.min(3, targetStep)))
@@ -241,17 +233,16 @@ export default function ProjectProgressForm({
     if (submitting || busyRef.current) return
     setError('')
 
-    for (const key of ['review_yahya_date', 'review_marina_date', 'review_abdelrahman_date']) {
-      if (businessToday && form[key] > businessToday && form[key] !== initial?.[key]) return setError('لا يمكن تسجيل تاريخ مراجعة في المستقبل')
+    try {
+      checkProgressIdentity(form, projectMode, Boolean(initial?.source === 'excel_import' && initial?.legacy_excel_row))
+      if (projectMode === 'linked' && !selectedProject) throw new Error('المشروع المختار غير موجود في القائمة')
+      checkProgressNumbers(form, projectMode)
+      checkProgressDetails(form, { latest: businessToday, initial })
+      if (attachmentsLoading) throw new Error('انتظر تحميل المرفقات قبل الحفظ')
+      checkAttachments(newFiles, visibleExistingAttachments.length)
+    } catch (err) {
+      return setError(err.message)
     }
-    if (projectMode === 'linked' && !form.project_id) return setError('اختار المشروع من قائمة المشاريع')
-    if (projectMode === 'manual' && !form.project_name.trim() && !(initial?.source === 'excel_import' && initial?.legacy_excel_row)) return setError('اكتب اسم المشروع الجديد')
-    if (!form.project_category) return setError('اختار حالة المشروع من التصنيفات المتاحة')
-    if (form.contract_quantity !== '' && Number(form.contract_quantity) < 0) return setError('كميات التعاقد + البنود المحملة على القطاعات لا يمكن أن تكون سالبة')
-    if (form.original_contract_quantity !== '' && Number(form.original_contract_quantity) < 0) return setError('كمية التعاقد الأصلية لا يمكن أن تكون سالبة')
-    if (form.contract_value !== '' && Number(form.contract_value) < 0) return setError('قيمة العقد لا يمكن أن تكون سالبة')
-    if (projectMode === 'linked' && Number(form.historical_before_system || 0) < 0) return setError('كميات ما قبل النظام لا يمكن أن تكون سالبة')
-    if (projectMode === 'manual' && Number(form.manual_executed_quantity || 0) < 0) return setError('الكميات المنفذة لا يمكن أن تكون سالبة')
 
     const payload = {
       expected_updated_at: initial?.updated_at || null,
@@ -301,7 +292,7 @@ export default function ProjectProgressForm({
   }
 
   return (
-    <form className="progress-entry-form" onSubmit={submit} aria-busy={submitting}>
+    <form className="progress-entry-form" onSubmit={submit} aria-busy={submitting} noValidate>
       <div className="progress-wizard-intro">
         <div className="progress-wizard-intro__copy">
           <span>تسجيل متابعة مشروع</span>
@@ -556,9 +547,9 @@ export default function ProjectProgressForm({
 
         {detailTab === 'reviews' ? (
           <div className="progress-review-list-form progress-detail-panel">
-            <label><span><strong>م. يحيى حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_yahya_date} onChange={(e) => setField('review_yahya_date', e.target.value)} />{form.review_yahya_date && <small className="date-day-hint">{weekdayName(form.review_yahya_date)}</small>}</label>
-            <label><span><strong>م. مارينا سامي</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_marina_date} onChange={(e) => setField('review_marina_date', e.target.value)} />{form.review_marina_date && <small className="date-day-hint">{weekdayName(form.review_marina_date)}</small>}</label>
-            <label><span><strong>م. عبدالرحمن حسين</strong><small>آخر مراجعة</small></span><input type="date" value={form.review_abdelrahman_date} onChange={(e) => setField('review_abdelrahman_date', e.target.value)} />{form.review_abdelrahman_date && <small className="date-day-hint">{weekdayName(form.review_abdelrahman_date)}</small>}</label>
+            <label><span><strong>م. يحيى حسين</strong><small>آخر مراجعة</small></span><input type="date" max={businessToday || undefined} value={form.review_yahya_date} onChange={(e) => setField('review_yahya_date', e.target.value)} />{form.review_yahya_date && <small className="date-day-hint">{weekdayName(form.review_yahya_date)}</small>}</label>
+            <label><span><strong>م. مارينا سامي</strong><small>آخر مراجعة</small></span><input type="date" max={businessToday || undefined} value={form.review_marina_date} onChange={(e) => setField('review_marina_date', e.target.value)} />{form.review_marina_date && <small className="date-day-hint">{weekdayName(form.review_marina_date)}</small>}</label>
+            <label><span><strong>م. عبدالرحمن حسين</strong><small>آخر مراجعة</small></span><input type="date" max={businessToday || undefined} value={form.review_abdelrahman_date} onChange={(e) => setField('review_abdelrahman_date', e.target.value)} />{form.review_abdelrahman_date && <small className="date-day-hint">{weekdayName(form.review_abdelrahman_date)}</small>}</label>
           </div>
         ) : null}
 

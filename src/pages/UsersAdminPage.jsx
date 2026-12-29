@@ -250,6 +250,8 @@ export default function UsersAdminPage() {
           <label className="field">
             <span>اسم المستخدم</span>
             <input
+              maxLength={80}
+              minLength={2}
               value={form.displayName}
               onChange={(event) => setForm((current) => ({ ...current, displayName: event.target.value }))}
               placeholder="مثال: STC Viewer"
@@ -261,6 +263,7 @@ export default function UsersAdminPage() {
             <span>البريد الإلكتروني *</span>
             <input
               type="email"
+              maxLength={254}
               required
               value={form.email}
               onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}

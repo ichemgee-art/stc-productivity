@@ -6,7 +6,8 @@ import {
   FileText, LoaderCircle, MapPin, Paperclip, Percent, Ruler, Trash2, UploadCloud, Users,
 } from 'lucide-react'
 import { appService } from '../services/appService'
-import { MAX_ATTACHMENTS, MAX_ATTACHMENT_SIZE } from '../services/projectProgressService'
+import { MAX_ATTACHMENTS } from '../services/projectProgressService'
+import { checkAttachments } from '../lib/validation'
 import { projectCategoryLabel } from '../lib/projectProgress'
 import ExportButtons from '../components/ExportButtons'
 import EmptyState from '../components/EmptyState'
@@ -118,13 +119,13 @@ export default function ProjectProgressDetailsPage() {
       return
     }
 
-    const oversized = incoming.find((file) => file.size > MAX_ATTACHMENT_SIZE)
-    if (oversized) {
-      feedback.error('الملف كبير', `${oversized.name} أكبر من 15MB.`)
+    try {
+      checkAttachments(incoming, currentCount)
+    } catch (err) {
+      feedback.error('تعذر رفع المرفقات', err.message)
       return
     }
-
-    await uploadAttachmentMutation.mutateAsync(incoming)
+    try { await uploadAttachmentMutation.mutateAsync(incoming) } catch { /* Mutation displays the error. */ }
   }
 
   const onAttachmentInput = async (event) => {

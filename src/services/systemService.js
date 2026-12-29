@@ -1,3 +1,4 @@
+import { checkedId, checkedText } from '../lib/validation'
 import { fetchAll, supabase, unwrap } from './serviceUtils'
 
 export const systemService = {
@@ -71,10 +72,12 @@ export const systemService = {
 
   async renameDevice(userId, deviceId, customName) {
     if (!userId || !deviceId) return null
+    checkedId(userId, 'معرف المستخدم')
+    const cleanName = checkedText(customName, 'اسم الجهاز', { max: 80 })
     return unwrap(await supabase.rpc('admin_rename_device', {
       p_user_id: userId,
       p_device_id: deviceId,
-      p_custom_name: String(customName || '').trim() || null,
+      p_custom_name: cleanName || null,
     }))
   },
 

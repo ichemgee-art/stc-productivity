@@ -1,3 +1,4 @@
+import { checkedAmount } from '../lib/validation'
 import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
@@ -141,11 +142,9 @@ function SectionForm({ section, saving, onSave }) {
     event.preventDefault()
     setError('')
     const cleanName = name.trim()
-    const numericPrice = Number(price)
     if (!cleanName) return setError('اسم القطاع مطلوب')
     if (cleanName.length > 120) return setError('اسم القطاع طويل جدًا')
-    if (String(price).trim() === '' || !Number.isFinite(numericPrice) || numericPrice < 0) return setError('اكتب سعر المتر بشكل صحيح')
-    try { await onSave({ id: section.id || null, name: cleanName, price: numericPrice, active }) } catch (err) { setError(err.message || 'تعذر الحفظ') }
+    try { await onSave({ id: section.id || null, name: cleanName, price: checkedAmount(price, 'سعر المتر'), active }) } catch (err) { setError(err.message || 'تعذر الحفظ') }
   }
-  return <form className="modal-form" onSubmit={submit} noValidate><label className="field"><span>اسم القطاع</span><input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label><label className="field"><span>سعر المتر</span><input type="number" min="0" step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} /></label><label className="toggle-row"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>القطاع نشط</span></label><div className="form-hint">تغيير السعر يؤثر على العمليات الجديدة فقط؛ السجلات القديمة تحتفظ بسعرها التاريخي.</div>{error ? <div className="form-error">{error}</div> : null}<button className="btn btn-primary" disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ'}</button></form>
+  return <form className="modal-form" onSubmit={submit} noValidate><label className="field"><span>اسم القطاع</span><input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></label><label className="field"><span>سعر المتر</span><input type="number" min="0" max="999999999999.99" step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} /></label><label className="toggle-row"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>القطاع نشط</span></label><div className="form-hint">تغيير السعر يؤثر على العمليات الجديدة فقط؛ السجلات القديمة تحتفظ بسعرها التاريخي.</div>{error ? <div className="form-error">{error}</div> : null}<button className="btn btn-primary" disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ'}</button></form>
 }

@@ -1,3 +1,4 @@
+import { checkedText, checkedAmount, checkedId } from '../lib/validation'
 import { fetchAll, supabase, unwrap } from './serviceUtils'
 
 export const catalogService = {
@@ -15,14 +16,18 @@ export const catalogService = {
   },
 
   async saveProject({ id = null, name, active = true }) {
+    checkedId(id, 'معرف المشروع', { optional: true })
+    const clean = checkedText(name, 'اسم المشروع', { required: true, max: 200 })
+    if (typeof active !== 'boolean') throw new Error('حالة المشروع غير صالحة')
     return unwrap(await supabase.rpc('admin_save_project', {
       p_id: id,
-      p_name: name,
+      p_name: clean,
       p_active: active,
     }))
   },
 
   async deleteProject(id) {
+    checkedId(id, 'معرف المشروع')
     return unwrap(await supabase.rpc('admin_delete_project', { p_id: id }))
   },
 
@@ -35,15 +40,20 @@ export const catalogService = {
   },
 
   async saveSection({ id = null, name, price, active = true }) {
+    checkedId(id, 'معرف القطاع', { optional: true })
+    const clean = checkedText(name, 'اسم القطاع', { required: true, max: 120 })
+    const amount = checkedAmount(price, 'سعر المتر')
+    if (typeof active !== 'boolean') throw new Error('حالة القطاع غير صالحة')
     return unwrap(await supabase.rpc('admin_save_section', {
       p_id: id,
-      p_name: name,
-      p_price: Number(price),
+      p_name: clean,
+      p_price: amount,
       p_active: active,
     }))
   },
 
   async deleteSection(id) {
+    checkedId(id, 'معرف القطاع')
     return unwrap(await supabase.rpc('admin_delete_section', { p_id: id }))
   },
 }

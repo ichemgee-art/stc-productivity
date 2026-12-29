@@ -1,3 +1,4 @@
+import { checkedText, checkedId, checkedDate, checkedChoice, TEAM_ROLES } from '../lib/validation'
 import { fetchAll, supabase, unwrap } from './serviceUtils'
 import { roleHistoryMap, rolePeriods } from '../lib/personPromotions'
 
@@ -57,23 +58,35 @@ export const peopleService = {
   },
 
   async previewPromotion({ personId, newRole, effectiveOn }) {
+    checkedId(personId, 'معرف الموظف')
+    checkedChoice(newRole, TEAM_ROLES, 'الدور الجديد')
+    checkedDate(effectiveOn, 'تاريخ سريان الترقية')
     return unwrap(await supabase.rpc('person_promotion_preview',{p_person_id:personId,p_new_role:newRole,p_effective_on:effectiveOn}))
   },
 
   async applyPromotion({ personId, newRole, effectiveOn, token }) {
+    checkedId(personId, 'معرف الموظف')
+    checkedChoice(newRole, TEAM_ROLES, 'الدور الجديد')
+    checkedDate(effectiveOn, 'تاريخ سريان الترقية')
+    checkedText(token, 'معرف مراجعة الترقية', { required: true })
     return unwrap(await supabase.rpc('apply_person_promotion',{p_person_id:personId,p_new_role:newRole,p_effective_on:effectiveOn,p_preview_token:token}))
   },
 
   async savePerson({ id = null, name, role, active = true }) {
+    checkedId(id, 'معرف الموظف', { optional: true })
+    const clean = checkedText(name, 'الاسم', { required: true, max: 120 })
+    checkedChoice(role, TEAM_ROLES, 'الدور')
+    if (typeof active !== 'boolean') throw new Error('حالة الموظف غير صالحة')
     return unwrap(await supabase.rpc('admin_save_person', {
       p_id: id,
-      p_name: name,
+      p_name: clean,
       p_role: role,
       p_active: active,
     }))
   },
 
   async deletePerson(id) {
+    checkedId(id, 'معرف الموظف')
     return unwrap(await supabase.rpc('admin_delete_person', { p_id: id }))
   },
 

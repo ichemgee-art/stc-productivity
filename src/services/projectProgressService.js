@@ -1,3 +1,4 @@
+import { checkProgressIdentity, checkProgressNumbers, checkProgressDetails, checkAttachments, checkedAttachment, checkedId, checkedDate, checkedText } from '../lib/validation'
 import { renderPdfFirstPage } from '../lib/pdfPreview'
 import { fetchAll, supabase, unwrap } from './serviceUtils'
 
@@ -5,7 +6,7 @@ const ATTACHMENT_BUCKET = 'project-progress-attachments'
 const MAX_ATTACHMENT_SIZE = 15 * 1024 * 1024
 const MAX_ATTACHMENTS = 5
 const normalizeOptionalNumber = (value, label) => {
-  if (value === '' || value == null) return null
+  if (value == null || (typeof value === 'string' && !value.trim())) return null
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) throw new Error(`${label} يجب أن تكون رقمًا صحيحًا`)
   return parsed
@@ -66,15 +67,8 @@ const deleteAttachmentRow = async (row) => {
   }
 }
 
-const validateAttachment = (file) => {
-  if (!file) throw new Error('الملف غير صالح')
-  if (file.size > MAX_ATTACHMENT_SIZE) {
-    throw new Error(`الملف ${file.name} أكبر من 15MB`)
-  }
-}
-
 const uploadAttachment = async (projectProgressId, file) => {
-  validateAttachment(file)
+  checkedAttachment(file)
 
   const { data: userData, error: userError } = await supabase.auth.getUser()
   if (userError) throw userError
@@ -182,14 +176,15 @@ export const projectProgressService = {
   },
 
   async syncProjectProgressAttachments(projectProgressId, { newFiles = [], removeAttachmentIds = [] } = {}) {
+    checkedId(projectProgressId, 'معرف متابعة المشروع')
+    // Validate all incoming files before removing any existing attachment.
+    checkAttachments(newFiles)
     const current = await attachmentRows(projectProgressId)
     const removeSet = new Set(removeAttachmentIds || [])
     const toRemove = current.filter((row) => removeSet.has(row.id))
     const remaining = current.filter((row) => !removeSet.has(row.id))
 
-    if (remaining.length + newFiles.length > MAX_ATTACHMENTS) {
-      throw new Error('الحد الأقصى 5 مرفقات لكل متابعة مشروع')
-    }
+    checkAttachments(newFiles, remaining.length)
 
     for (const row of toRemove) {
       await deleteAttachmentRow(row)
@@ -212,6 +207,7 @@ export const projectProgressService = {
   },
 
   async deleteProjectProgress(id) {
+    checkedId(id, 'معرف متابعة المشروع')
     const attachments = await attachmentRows(id)
     const result = unwrap(await supabase.rpc('delete_project_progress', { p_id: id }))
     try {
@@ -223,6 +219,13 @@ export const projectProgressService = {
   },
 
   async saveProjectProgress(payload) {
+    checkedId(payload.id, 'معرف متابعة المشروع', { optional: true })
+    checkedId(payload.request_id, 'معرف طلب الحفظ')
+    checkedDate(payload.report_date, 'تاريخ السجل', { required: false })
+    checkProgressIdentity(payload, payload.execution_mode, Boolean(payload.id))
+    checkProgressNumbers(payload, payload.execution_mode)
+    checkProgressDetails(payload)
+    checkedText(payload.alias_name, 'اسم المشروع البديل')
     const normalizedPayload = {
       ...payload,
       contract_quantity: normalizeOptionalNumber(payload.contract_quantity, 'كميات التعاقد + البنود المحملة على القطاعات'),

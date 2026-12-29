@@ -1,3 +1,4 @@
+import { checkedDate, checkedAmount, checkProductivity } from '../lib/validation'
 import { useMemo, useRef, useState } from 'react'
 import { Check, CheckCircle2, Layers3, LoaderCircle, MessageSquareText } from 'lucide-react'
 import PeoplePicker from './PeoplePicker'
@@ -12,6 +13,7 @@ const emptyTeam = { engineer: [], technician: [], assistant: [], worker: [] }
 export default function SubmissionForm({ references, initial, onSubmit, submitting, mode = 'create' }) {
   const feedback = useFeedback()
   const formRef = useRef(null)
+  const busyRef = useRef(false)
   const sectionRef = useRef(null)
   const [saveVisual, setSaveVisual] = useState('idle')
   const [successOverlay, setSuccessOverlay] = useState(null)
@@ -42,7 +44,7 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
   const techShare = Number(rules.tech_share ?? 0.7)
   const workerRate = Number(rules.worker_rate_per_meter ?? 10)
   const metersNumber = Number(form.meters)
-  const metersValid = form.meters !== '' && Number.isFinite(metersNumber) && metersNumber >= 0
+  const metersValid = (() => { try { checkedAmount(form.meters, 'عدد الأمتار'); return true } catch { return false } })()
   const businessToday = references.businessToday || ''
 
   const preview = useMemo(() => {
@@ -92,13 +94,14 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
     worker: team.worker.map(personName),
   }), [team, references.people])
 
-  const dateValid = Boolean(form.work_date && (!businessToday || form.work_date <= businessToday))
+  const dateValid = (() => { try { checkedDate(form.work_date, 'تاريخ العملية', { latest: businessToday }); return true } catch { return false } })()
   const projectValid = Boolean(form.project.trim() && form.project.trim().length <= 200)
-  const ready = Boolean(dateValid && projectValid && form.section && metersValid)
+  const sectionValid = Boolean(section && (section.active || mode === 'edit' && initial?.section === form.section))
+  const ready = Boolean(dateValid && projectValid && sectionValid && metersValid)
   const steps = {
     date: dateValid,
     project: projectValid,
-    section: Boolean(form.section),
+    section: sectionValid,
     meters: metersValid,
     team: true,
     review: ready,
@@ -116,13 +119,18 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
     event.preventDefault()
     setFormError('')
 
-    if (!form.work_date) return fail('اختار تاريخ العملية')
-    if (businessToday && form.work_date > businessToday) return fail('لا يمكن تسجيل إنتاجية بتاريخ مستقبلي')
-    if (!form.project.trim()) return fail('اسم المشروع مطلوب')
-    if (form.project.trim().length > 200) return fail('اسم المشروع طويل جدًا')
-    if (!form.section) return fail('اختار القطاع')
-    if (!metersValid) return fail('اكتب عدد الأمتار بشكل صحيح')
+    if (submitting || busyRef.current) return
+    try {
+      checkProductivity(form, team, businessToday)
+      if (!sectionValid) throw new Error('اختار قطاعًا نشطًا من القائمة')
+      checkedAmount(preview.total, 'إجمالي العملية', { max: 99_999_999_999_999.99 })
+      const knownPeople = new Set(references.people.map(person => person.id))
+      if (Object.values(team).flat().some(id => !knownPeople.has(id))) throw new Error('يوجد اسم قديم غير موجود في قائمة الفريق، راجع الاختيارات')
+    } catch (error) {
+      return fail(error.message)
+    }
 
+    busyRef.current = true
     try {
       setSaveVisual('saving')
       const result = await onSubmit({
@@ -150,6 +158,8 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
       const message = error.message || 'تعذر حفظ العملية'
       setFormError(message)
       feedback.error('تعذر حفظ العملية', message)
+    } finally {
+      busyRef.current = false
     }
   }
 
@@ -227,7 +237,7 @@ export default function SubmissionForm({ references, initial, onSubmit, submitti
           </label>
           <label className="field">
             <span>عدد الأمتار</span>
-            <input type="number" min="0" step="0.01" required value={form.meters} onChange={(e) => setField('meters', e.target.value)} placeholder="0.00" />
+            <input type="number" min="0" max="999999999999.99" step="0.01" required value={form.meters} onChange={(e) => setField('meters', e.target.value)} placeholder="0.00" />
           </label>
         </div>
       </section>

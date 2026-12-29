@@ -1,3 +1,4 @@
+import { restoreCachedValue } from './validation'
 import { useEffect, useState } from 'react'
 
 const CACHE_PREFIX = 'stc_page_cache_v1:'
@@ -12,7 +13,7 @@ export function readSessionCache(key, fallback = null) {
 
   try {
     const raw = window.sessionStorage.getItem(sessionCacheKey(key))
-    return raw == null ? fallbackValue : JSON.parse(raw)
+    return raw == null ? fallbackValue : restoreCachedValue(JSON.parse(raw), fallbackValue)
   } catch {
     return fallbackValue
   }
