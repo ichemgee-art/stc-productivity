@@ -4,25 +4,33 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { isProjectEditorPath } from './lib/permissions'
 import { useAuth } from './context/AuthContext'
 import LoadingScreen from './components/LoadingScreen'
-const LoginPage = lazy(() => import('./pages/LoginPage'))
-const AppLayout = lazy(() => import('./layouts/AppLayout'))
-const DashboardPage = lazy(() => import('./pages/DashboardPage'))
-const ProductivityPage = lazy(() => import('./pages/ProductivityPage'))
-const NewSubmissionPage = lazy(() => import('./pages/NewSubmissionPage'))
-const PeoplePage = lazy(() => import('./pages/PeoplePage'))
-const AttendancePage = lazy(() => import('./pages/AttendancePage'))
-const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
-const SectionsPage = lazy(() => import('./pages/SectionsPage'))
-const ComparisonPage = lazy(() => import('./pages/ComparisonPage'))
-const AuditPage = lazy(() => import('./pages/AuditPage'))
-const ExecutiveReportPage = lazy(() => import('./pages/ExecutiveReportPage'))
-const QuarterReportPage = lazy(() => import('./pages/QuarterReportPage'))
-const ProjectProgressPage = lazy(() => import('./pages/ProjectProgressPage'))
-const NewProjectProgressPage = lazy(() => import('./pages/NewProjectProgressPage'))
-const UsersAdminPage = lazy(() => import('./pages/UsersAdminPage'))
-const UserActivityPage = lazy(() => import('./pages/UserActivityPage'))
-const SystemUsagePage = lazy(() => import('./pages/SystemUsagePage'))
-const ProjectProgressDetailsPage = lazy(() => import('./pages/ProjectProgressDetailsPage'))
+import PageErrorBoundary from './components/PageErrorBoundary'
+import { loadRouteModule } from './lib/routeLoading'
+// Login stays lightweight. The authenticated workspace is loaded as one module,
+// so changing pages does not request an older deployment's route chunks.
+const LoginPage = lazy(() => loadRouteModule(() => import('./pages/LoginPage')))
+const lazyWorkspace = (name) => lazy(() => loadRouteModule(async () => {
+  const workspace = await import('./pages/AuthenticatedPages')
+  return { default: workspace[name] }
+}))
+const AppLayout = lazyWorkspace('AppLayout')
+const DashboardPage = lazyWorkspace('DashboardPage')
+const ProductivityPage = lazyWorkspace('ProductivityPage')
+const NewSubmissionPage = lazyWorkspace('NewSubmissionPage')
+const PeoplePage = lazyWorkspace('PeoplePage')
+const AttendancePage = lazyWorkspace('AttendancePage')
+const ProjectsPage = lazyWorkspace('ProjectsPage')
+const SectionsPage = lazyWorkspace('SectionsPage')
+const ComparisonPage = lazyWorkspace('ComparisonPage')
+const AuditPage = lazyWorkspace('AuditPage')
+const ExecutiveReportPage = lazyWorkspace('ExecutiveReportPage')
+const QuarterReportPage = lazyWorkspace('QuarterReportPage')
+const ProjectProgressPage = lazyWorkspace('ProjectProgressPage')
+const NewProjectProgressPage = lazyWorkspace('NewProjectProgressPage')
+const UsersAdminPage = lazyWorkspace('UsersAdminPage')
+const UserActivityPage = lazyWorkspace('UserActivityPage')
+const SystemUsagePage = lazyWorkspace('SystemUsagePage')
+const ProjectProgressDetailsPage = lazyWorkspace('ProjectProgressDetailsPage')
 
 function RequireAuth({ children }) {
   const { session, profile, loading, error, signOut } = useAuth()
@@ -62,9 +70,11 @@ function RequireAdmin({ children }) {
 
 export default function App() {
   const { session, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <LoadingScreen />
 
   return (
+    <PageErrorBoundary resetKey={location.pathname}>
     <Suspense fallback={<LoadingScreen />}>
     <Routes>
       <Route path="/login" element={session ? <Navigate to="/" replace /> : <LoginPage />} />
@@ -93,5 +103,6 @@ export default function App() {
       <Route path="*" element={<Navigate to={session ? '/' : '/login'} replace />} />
     </Routes>
     </Suspense>
+    </PageErrorBoundary>
   )
 }
