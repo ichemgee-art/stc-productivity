@@ -9155,3 +9155,72 @@ input[type="number"]::-webkit-inner-spin-button{
 .mobile-bottom-nav.project-editor-bottom-nav{grid-template-columns:repeat(2,minmax(0,1fr));}
 .user-role-badge.role-project_editor{color:var(--info);background:var(--info-soft);border-color:var(--info-border);}
 .users-admin-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));}
+
+/* Productivity ledger: readable typography in both density modes. */
+.productivity-scroll .data-table{
+  --productivity-cell-size:15px;
+  --productivity-heading-size:14px;
+  --productivity-cell-padding:13px 14px;
+}
+.productivity-scroll .data-table.table-density-compact{
+  --productivity-cell-size:14px;
+  --productivity-heading-size:13px;
+  --productivity-cell-padding:9px 10px;
+}
+.productivity-scroll .data-table th,
+.productivity-scroll .data-table td{
+  padding:var(--productivity-cell-padding)!important;
+  line-height:1.65;
+  vertical-align:middle;
+}
+.productivity-scroll .data-table th{
+  font-size:var(--productivity-heading-size)!important;
+  font-weight:900!important;
+}
+.productivity-scroll .data-table tbody td{
+  font-size:var(--productivity-cell-size)!important;
+  font-weight:700;
+  color:var(--text-strong);
+}
+.productivity-scroll .data-table tbody td.strong-cell{
+  font-weight:800!important;
+}
+.productivity-scroll .data-table .weekday-date-cell{
+  font-variant-numeric:tabular-nums;
+  font-weight:800;
+}
+.productivity-scroll .data-table .count-chip{
+  font-size:12px;
+  font-weight:800;
+  border:1px solid var(--border-strong);
+  color:var(--text-strong);
+  background:var(--surface);
+  padding:2px 7px;
+}
+.productivity-scroll .data-table .status-pill{
+  font-size:12px;
+  font-weight:800;
+}
+.productivity-scroll .data-table .operation-note-editor textarea,
+.productivity-scroll .data-table .operation-note-readonly{
+  font-size:var(--productivity-cell-size)!important;
+  font-weight:700;
+  color:var(--text-strong);
+  line-height:1.65!important;
+  overflow-wrap:anywhere;
+}
+.productivity-scroll .data-table .operation-note-editor small{
+  font-size:11px!important;
+  font-weight:700;
+}
+@media(max-width:760px){
+  .productivity-scroll .data-table{
+    --productivity-cell-size:14px;
+    --productivity-heading-size:13px;
+    --productivity-cell-padding:12px 11px;
+  }
+  .productivity-scroll .data-table.table-density-compact{
+    --productivity-cell-size:13.5px;
+    --productivity-cell-padding:9px 10px;
+  }
+}
