@@ -1,0 +1,88 @@
+.pf{container-type:inline-size;min-width:0;color:var(--text);font-size:13px;font-variant-numeric:tabular-nums;line-height:1.65}
+.pf-full{position:fixed;inset:0;z-index:900;background:var(--bg);overflow:auto;padding:20px}
+.pf-tools,.pf-list{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:0 3px 12px #16284406}
+.pf-tools{padding:16px}
+.pf-line,.pf-tabs,.pf-chips,.pf-actions,.pf-name,.pf-progress>div:first-child,.pf-row small{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pf button,.pf select,.pf input{font-family:inherit;min-width:0;max-width:100%}
+.pf button,.pf select{cursor:pointer}
+.pf button:disabled{opacity:.5;cursor:default}
+.pf .pf-btn,.pf .pf-icon,.pf-tabs button,.pf-chips button,.pf-search,.pf-badge{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:7px 12px;min-height:38px;font-weight:650;text-decoration:none}
+.pf .pf-icon{padding:5px;min-width:30px;min-height:32px;border-color:transparent;background:transparent;color:var(--muted);gap:4px}
+.pf .pf-icon:hover,.pf .pf-btn:hover,.pf-tabs button:hover,.pf-chips button:hover,.pf-btn[aria-expanded=true]{background:var(--surface-active);color:var(--text-strong)}
+.pf .pf-danger:hover{background:var(--danger-soft);color:var(--danger)}
+.pf :focus-visible,.pf-search:focus-within{outline:2px solid #c28d11;outline-offset:2px}
+.pf-search{flex:1 1 330px;justify-content:start;background:var(--field-bg);padding:0 13px;color:var(--muted);min-height:43px}
+.pf-search input{background:transparent;border:0;box-shadow:none;padding:8px 0;flex:1;color:var(--text);outline:none!important;font-weight:500}
+.pf-tabs{margin-top:14px;gap:6px}
+.pf-tabs button{font-size:12px;padding:6px 10px;flex:1 0 auto;white-space:normal;border-radius:8px}
+.pf-tabs b{font-weight:700;padding:0 6px;background:var(--surface-3);border-radius:6px}
+.pf-tabs i,.pf-badge i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--project-status-color,var(--muted))}
+.pf-tabs button[aria-pressed=true]{background:#253a55;color:white;border-color:#253a55;box-shadow:inset 0 -3px #f3b820}
+.pf-tabs button[aria-pressed=true] b{background:#ffffff20}
+.pf-tabs button[aria-pressed=true] i{background:#f3b820}
+.pf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
+.pf-fields label{display:grid;gap:4px;min-width:0;font-size:12px;font-weight:600}
+.pf select,.pf-fields input{border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--field-bg);height:38px}
+.pf-fields :is(select,input){width:100%}
+.pf-chips{margin-top:12px}
+.pf-chips button{font-size:12px;min-height:28px;padding:4px 9px;background:var(--info-soft);color:var(--info);overflow-wrap:anywhere}
+.pf-chips .pf-reset{background:none;color:var(--danger);border:0}
+.pf-bar{margin:14px 0}
+.pf-bar strong{margin-inline-end:auto;font-size:15px}
+.pf-bar .pf-btn,.pf-bar select{font-size:12px;min-height:34px;height:34px}
+.pf-grid{display:grid;grid-template-columns:minmax(0,2.15fr) 1.05fr 1.5fr 1.02fr 1.24fr 118px;gap:16px;align-items:center;padding:15px 18px}
+.pf-grid>*{min-width:0;overflow-wrap:anywhere}
+.pf-head{position:sticky;top:0;z-index:2;background:var(--table-head);color:var(--text-subtle);font-size:12px;font-weight:750;border-radius:16px 16px 0 0;padding-block:12px}
+.pf-list article{border-top:1px solid var(--border)}
+.pf-list article:last-child{border-radius:0 0 16px 16px}
+.pf-list article:hover,.pf-open{background:var(--surface-2)}
+.pf-list .pf-open{box-shadow:inset -3px 0 #f3b820}
+.pf-list .pf-saved{background:var(--success-soft)}
+.pf-name{flex-wrap:nowrap;gap:6px}
+.pf-name a{font-weight:750;font-size:14px;color:var(--text-strong);text-decoration:none}
+.pf-name a:hover{text-decoration:underline}
+.pf-name bdi,.pf-name svg{font-size:12px;color:var(--muted)}
+.pf-row small{font-size:12px;color:var(--muted);gap:4px}
+.pf-badge{font-size:11.5px;min-height:28px;padding:4px 9px;border:0;background:var(--project-status-bg,var(--surface-3));color:var(--project-status-color,var(--muted))}
+.pf-progress>div:first-child{justify-content:space-between;gap:4px}
+.pf-track{height:6px;background:var(--border);margin:5px 0;border-radius:4px}
+.pf-track i{display:block;height:100%;border-radius:inherit;background:#4584b2}
+.pf-review b{font-size:12px}
+.pf-cost>small,.pf-review>small:first-child{display:none}
+.pf-actions{gap:3px}
+.pf-detail{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:20px;padding:18px 24px;border-top:1px dashed var(--border)}
+.pf-detail section{min-width:0}
+.pf-detail h4,.pf-detail dl,.pf-detail dd{margin:0}
+.pf-detail h4{font-size:14px;margin-bottom:8px}
+.pf-detail dl>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:5px 0}
+.pf-detail dt{color:var(--muted)}
+.pf-detail dd{font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.pf-detail section:last-child dl>div{display:block}
+.pf-empty{padding:42px 14px;text-align:center}
+.pf-empty strong{display:block;font-size:16px}
+.pf-empty button{margin:8px}
+.pf-compact .pf-row{padding-block:7px}
+@container(max-width:1000px){
+.pf-head{display:none}
+.pf-list{background:none;border:0;box-shadow:none}
+.pf-list article,.pf-list article:last-child{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:10px}
+.pf-row{grid-template-columns:1.25fr 1fr 1fr;gap:12px}
+.pf-name{grid-column:span 2}
+.pf-actions{grid-column:1/-1;justify-content:end;border-top:1px solid var(--border);padding-top:5px}
+.pf-cost>small,.pf-review>small:first-child{display:block}
+.pf-detail{grid-template-columns:1fr 1fr}
+.pf-detail section:last-child{grid-column:1/-1}
+}
+@container(max-width:620px){
+.pf-tools,.pf-row,.pf-detail{padding:12px}
+.pf-row{grid-template-columns:1fr 1fr;gap:10px}
+.pf-name,.pf-progress{grid-column:1/-1}
+.pf-row>div:nth-child(2){grid-column:1/-1}
+.pf-detail{grid-template-columns:1fr}
+.pf-tabs button{flex:1 1 42%;padding:5px}
+.pf-bar strong{width:100%}
+.pf-search{flex-basis:100%}
+.pf-search input{font-size:12px}
+.pf-fields{grid-template-columns:1fr 1fr}
+.pf .export-actions{flex-wrap:wrap}
+}

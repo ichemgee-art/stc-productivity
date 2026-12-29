@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Database, ExternalLink, FileSpreadsheet, Maximize2, Minimize2, Paperclip, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Maximize2, Minimize2, Paperclip, Pencil, Plus, Search, Trash2, SlidersHorizontal, MapPin, X, ExternalLink, List, Rows3 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PROJECT_PROGRESS_CATEGORIES, projectCategoryLabel, progressMetersById } from '../lib/projectProgress'
 import { appService } from '../services/appService'
@@ -8,9 +8,9 @@ import { useAuth } from '../context/AuthContext'
 import { useFeedback } from '../context/FeedbackContext'
 import Modal from '../components/Modal'
 import ProjectProgressForm from '../components/ProjectProgressForm'
-import EmptyState from '../components/EmptyState'
 import ExportButtons from '../components/ExportButtons'
-import { smartIncludes } from '../lib/smartSearch'
+import { indexProjects, matches, sortProjects, reviewers, reviewKeys, categoryOf, modeName, sourceName } from '../lib/progressFilters'
+import '../styles/portfolio.css'
 import { useSessionState } from '../lib/sessionCache'
 
 import { date as displayDate } from '../lib/format'
@@ -23,38 +23,39 @@ const displayNumber = (value) => {
     : '—'
 }
 
-const PROJECT_PROGRESS_PIN_COLUMNS = [
-  { key: 'number', label: 'رقم' },
-  { key: 'project', label: 'المشروع' },
-  { key: 'location', label: 'الموقع' },
-  { key: 'originalContract', label: 'كمية التعاقد الأصلية' },
-  { key: 'contractValue', label: 'قيمة العقد' },
-  { key: 'financial', label: 'الموقف المالي' },
-  { key: 'contract', label: 'نوع التعاقد' },
-  { key: 'team', label: 'الطاقم المسئول' },
-  { key: 'notes', label: 'ملاحظات' },
-  { key: 'status', label: 'حالة المشروع' },
-]
-
-const progressPinClass = (active, key, base = '') => [
-  base,
-  active === key ? 'progress-pinned-column' : '',
-].filter(Boolean).join(' ')
+const categories=[...PROJECT_PROGRESS_CATEGORIES,{value:'unknown',label:'غير مصنف',shortLabel:'غير مصنف'}]
+const labels={search:'البحث',number:'رقم المشروع',location:'الموقع',responsible_team:'الطاقم',contract_type:'نوع التعاقد',source:'مصدر التسجيل',execution_mode:'التنفيذ',files:'المرفقات',when:'التاريخ',reviewed:'التاريخ مسجل',from:'من',to:'إلى',min:'أقل نسبة %',max:'أعلى نسبة %',low:'أقل قيمة عقد',high:'أعلى قيمة عقد'}
+const options={execution_mode:{linked:'تلقائي',manual:'يدوي'},source:{excel_import:'Excel',app:'النظام'},files:{yes:'يوجد',no:'بدون'},when:{...reviewers,report_date:'تاريخ المتابعة',latest:'آخر مراجعة'},reviewed:{yes:'نعم',no:'لا'}}
+const orders={'display_number:asc':'رقم المشروع','project:asc':'اسم المشروع','latest:desc':'الأحدث مراجعة','latest:asc':'الأقدم مراجعة','report_date:desc':'الأحدث متابعة','execution_percent:desc':'الأعلى تنفيذًا','execution_percent:asc':'الأقل تنفيذًا','contract_value:desc':'الأعلى قيمة'}
+const meters=n=>n==null?'—':displayNumber(n)+' م'
+const cost=n=>n==null?'—':displayNumber(n)+' ج.م'
+function Details({r}){
+  const parts=[
+    ['متابعة المشروع',[['تاريخ المتابعة',displayDate(r.report_date)],...reviewKeys.map(k=>[reviewers[k],displayDate(r[k])]),['مصدر التسجيل',sourceName(r)],['الاسم المرتبط',r.currentName],['الحالة',projectCategoryLabel(r.project_category)]]],
+    ['العقد والتنفيذ',[['نوع التعاقد',r.contract_type],['قيمة العقد',cost(r.contract_value)],['كمية التعاقد الأصلية',meters(r.original_contract_quantity)],['التعاقد شامل البنود المحمّلة',meters(r.contract_quantity)],...(r.execution_mode==='linked'?[['قبل النظام',meters(r.historical_before_system)],['من الإنتاجية',meters(r.productivity_meters)]]:[]),['المنفذ',meters(r.executed_quantity)]]],
+    ['الفريق والملاحظات',[['الطاقم المسؤول',r.responsible_team],['الموقف المالي',r.financial_status],['ملاحظات',r.notes]]]
+  ]
+  return <div className="pf-detail">{parts.map(([title,pairs])=><section key={title}><h4>{title}</h4><dl>{pairs.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||'—'}</dd></div>)}</dl></section>)}</div>
+}
 
 export default function ProjectProgressPage() {
   const { permissions } = useAuth()
   const feedback = useFeedback()
   const queryClient = useQueryClient()
-  const [search, setSearch] = useSessionState('page:project-progress:search', '')
-  const [source, setSource] = useSessionState('page:project-progress:source', '')
-  const [category, setCategory] = useSessionState('page:project-progress:category', '')
-  const [pinnedColumn, setPinnedColumn] = useSessionState('page:project-progress:pinned-column', '')
-  const [tableDensity, setTableDensity] = useSessionState('page:project-progress:density', 'comfortable')
+  const [f,setF]=useSessionState('portfolio:filters',{})
+  const [cats,setCats]=useSessionState('portfolio:categories',[])
+  const [sort,setSort]=useSessionState('portfolio:sort','display_number:asc')
+  const [compact,setCompact]=useSessionState('portfolio:compact',false)
+  const [advanced,setAdvanced]=useState(false)
+  const [opened,setOpened]=useState([])
+  const set=(k,v)=>setF(old=>({...old,[k]:v}))
+  const reset=()=>{setF({});setCats([])}
+  const toggle=c=>setCats(prev=>prev.includes(c)?prev.filter(v=>v!==c):[...prev,c])
   const [editing, setEditing] = useState(null)
   const [tableExpanded, setTableExpanded] = useState(false)
   const [recentlyUpdatedId, setRecentlyUpdatedId] = useState(null)
   const highlightTimerRef = useRef(null)
-  const tableScrollRef = useRef(null)
+
 
   useEffect(() => () => {
     if (highlightTimerRef.current) window.clearTimeout(highlightTimerRef.current)
@@ -89,40 +90,20 @@ export default function ProjectProgressPage() {
 
   const projectMetersMap = useMemo(() => progressMetersById(productivityQuery.data), [productivityQuery.data])
 
-  const rows = rowsQuery.data || []
-  const categoryCounts = useMemo(() => rows.reduce((counts, row) => {
-    const key = row.project_category || '__unclassified__'
-    counts[key] = (counts[key] || 0) + 1
-    return counts
-  }, {}), [rows])
-
-  const filtered = useMemo(() => rows.filter((row) => {
-    if (source && row.execution_mode !== source) return false
-    if (category === '__unclassified__' && row.project_category) return false
-    if (category && category !== '__unclassified__' && row.project_category !== category) return false
-    return smartIncludes(
-      search,
-      row.display_number,
-      row.project,
-      row.location,
-      projectCategoryLabel(row.project_category),
-      row.financial_status,
-      row.contract_type,
-      row.responsible_team,
-      row.notes,
-      row.contract_quantity,
-      row.original_contract_quantity,
-      row.contract_value,
-      row.executed_quantity,
-      row.execution_percent,
-    )
-  }), [rows, search, source, category])
-
+  const rows=useMemo(()=>indexProjects(rowsQuery.data||[],refsQuery.data?.projects),[rowsQuery.data,refsQuery.data])
+  const base=useMemo(()=>rows.filter(r=>matches(r,f)),[rows,f])
+  const filtered=useMemo(()=>sortProjects(base.filter(r=>!cats.length||cats.includes(categoryOf(r))),sort),[base,cats,sort])
+  const active=Object.entries(f).filter(([,v])=>v)
+  const allOpen=filtered.length>0&&filtered.every(r=>opened.includes(r.id))
+  const select=(k,values=options[k])=><label key={k}>{labels[k]}<select value={f[k]||''} onChange={e=>set(k,e.target.value)}><option value="">{k==='when'?'أي مراجعة':'الكل'}</option>{Object.entries(values).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
+  const field=(k,type='number')=><label key={k}>{labels[k]}<input type={type} min={type==='number'?0:undefined} step={type==='number'?'any':undefined} value={f[k]||''} onChange={e=>set(k,e.target.value)}/></label>
+  const invalid=(f.from&&f.to&&f.from>f.to)||[['min','max'],['low','high']].some(([a,b])=>f[a]&&f[b]&&+f[a]>+f[b])
   const excelSheets = useMemo(() => [{
     name: 'متابعة المشاريع',
     subtitle: `STC Productivity System · ${filtered.length} مشروع معروض`,
     rows: filtered.map((row) => ({
       'رقم': row.display_number ?? '',
+      'تاريخ المتابعة': displayDate(row.report_date), 'طريقة التنفيذ':modeName(row), 'مصدر التسجيل':sourceName(row),
       'المشروع': row.project || '',
       'الموقع': row.location || '',
       'حالة المشروع': projectCategoryLabel(row.project_category),
@@ -192,26 +173,6 @@ export default function ProjectProgressPage() {
     onError: (error) => feedback.error('تعذر حذف المتابعة', error.message || 'حدث خطأ غير متوقع'),
   })
 
-  const scrollTableHorizontally = (direction) => {
-    const scroller = tableScrollRef.current
-    if (!scroller) return
-
-    const cells = Array.from(scroller.querySelectorAll('tbody tr:first-child > td'))
-    if (!cells.length) return
-
-    const viewport = scroller.getBoundingClientRect()
-    const visibleCells = cells
-      .map((cell) => ({ rect: cell.getBoundingClientRect() }))
-      .filter(({ rect }) => rect.right > viewport.left && rect.left < viewport.right)
-      .sort((a, b) => direction > 0 ? b.rect.right - a.rect.right : a.rect.left - b.rect.left)
-
-    const source = visibleCells.length ? visibleCells : cells.map((cell) => ({ rect: cell.getBoundingClientRect() }))
-    const distance = source.slice(0, 3).reduce((sum, { rect }) => sum + rect.width, 0)
-    if (!distance) return
-
-    scroller.scrollBy({ left: direction * distance, behavior: 'smooth' })
-  }
-
   const openEdit = (row) => {
     setTableExpanded(false)
     setEditing(row)
@@ -219,6 +180,8 @@ export default function ProjectProgressPage() {
   }
 
   const remove = async (row) => {
+    if (!permissions.canDeleteProjectProgress) return
+    setTableExpanded(false)
     const accepted = await feedback.confirm({
       title: 'حذف متابعة المشروع؟',
       message: 'الحذف نهائي لهذا السجل فقط ولن يحذف المشروع أو عمليات الإنتاجية.',
@@ -234,214 +197,74 @@ export default function ProjectProgressPage() {
   if (rowsQuery.isLoading || refsQuery.isLoading || productivityQuery.isLoading) return <div className="page-loader">جاري تحميل متابعة المشاريع...</div>
   if (rowsQuery.isError || refsQuery.isError || productivityQuery.isError) return <div className="page-error">{rowsQuery.error?.message || refsQuery.error?.message || productivityQuery.error?.message || 'تعذر تحميل المتابعة'}</div>
 
-  return (
-    <div className="project-progress-page">
-      <div className={tableExpanded ? 'progress-table-workspace is-expanded' : 'progress-table-workspace'}>
-      <section className="progress-table-toolbar">
-        <div className="progress-table-toolbar__title">
-          <div>
-            <strong>متابعة المشاريع</strong>
-            <small>{filtered.length} مشروع ظاهر من إجمالي {rows.length} · الكميات المرتبطة تتحدث تلقائيًا من الإنتاجية</small>
-          </div>
-        </div>
-        <div className="progress-table-toolbar__actions">
-          <div className="input-with-icon progress-search"><Search size={16} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="بحث في المشروع، الموقع، الملاحظات..." /></div>
-          <select value={source} onChange={(e) => setSource(e.target.value)}>
-            <option value="">كل مصادر التنفيذ</option>
-            <option value="linked">مرتبط بالإنتاجية</option>
-            <option value="manual">يدوي</option>
-          </select>
-          <label className="progress-pin-control" title="ثبّت عمود أثناء السكرول العرضي">
-            <Pin size={15} />
-            <select value={pinnedColumn} onChange={(e) => setPinnedColumn(e.target.value)} aria-label="تثبيت عمود في متابعة المشاريع">
-              <option value="">بدون تثبيت</option>
-              {PROJECT_PROGRESS_PIN_COLUMNS.map((item) => (
-                <option key={item.key} value={item.key}>تثبيت: {item.label}</option>
-              ))}
-            </select>
-          </label>
-          <div className="table-density-control" role="group" aria-label="كثافة جدول متابعة المشاريع">
-            <button type="button" className={tableDensity === 'comfortable' ? 'is-active' : ''} onClick={() => setTableDensity('comfortable')}>مريح</button>
-            <button type="button" className={tableDensity === 'compact' ? 'is-active' : ''} onClick={() => setTableDensity('compact')}>مضغوط</button>
-          </div>
-          <button
-            className="btn btn-secondary progress-table-expand-btn"
-            type="button"
-            onClick={() => setTableExpanded((current) => !current)}
-            aria-pressed={tableExpanded}
-            title={tableExpanded ? 'الرجوع للعرض العادي (Esc)' : 'عرض الجدول على الشاشة بالكامل'}
-          >
-            {tableExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            {tableExpanded ? 'إغلاق العرض' : 'عرض الجدول'}
-          </button>
-          <ExportButtons
-            filename={category ? `project-progress-${category === '__unclassified__' ? 'unclassified' : category}` : 'project-progress'}
-            excelSheets={excelSheets}
-            compact
-            showSuccess
-          />
-          {permissions.canManageProjectProgress ? <Link className="btn btn-primary" to="/project-progress/new"><Plus size={16} /> تسجيل متابعة</Link> : null}
-        </div>
-      </section>
-
-      <section className="progress-category-filter" aria-label="فلترة المشاريع حسب الحالة">
-        <button type="button" className={!category ? 'is-active' : ''} onClick={() => setCategory('')} aria-pressed={!category}>
-          <span>كل المشاريع</span><b>{rows.length}</b>
-        </button>
-        {PROJECT_PROGRESS_CATEGORIES.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            className={category === item.value ? `is-active status-${item.value}` : `status-${item.value}`}
-            onClick={() => setCategory((current) => current === item.value ? '' : item.value)}
-            aria-pressed={category === item.value}
-          >
-            <span>{item.label}</span><b>{categoryCounts[item.value] || 0}</b>
-          </button>
-        ))}
-        <button
-          type="button"
-          className={category === '__unclassified__' ? 'is-active status-unclassified' : 'status-unclassified'}
-          onClick={() => setCategory((current) => current === '__unclassified__' ? '' : '__unclassified__')}
-          aria-pressed={category === '__unclassified__'}
-        >
-          <span>غير مصنف</span><b>{categoryCounts.__unclassified__ || 0}</b>
-        </button>
-      </section>
-
-      <section className="progress-live-hint">
-        <Database size={17} />
-        <span>الكميات المنفذة للمشروع المرتبط = إجمالي أمتار إنتاجية نفس المشروع عبر كل الدورات + الكمية التاريخية قبل النظام، بدون تكرار في الحساب.</span>
-      </section>
-
-      <section className={`progress-table-panel ${!filtered.length ? 'is-empty' : ''}`}>
-        {filtered.length ? <div className="table-scroll-shell">
-          <button className="table-side-scroll-btn is-left" type="button" data-html2canvas-ignore="true" onClick={() => scrollTableHorizontally(-1)} title="تحريك الجدول لليسار" aria-label="تحريك الجدول لليسار"><ChevronLeft size={22} /></button>
-          <button className="table-side-scroll-btn is-right" type="button" data-html2canvas-ignore="true" onClick={() => scrollTableHorizontally(1)} title="تحريك الجدول لليمين" aria-label="تحريك الجدول لليمين"><ChevronRight size={22} /></button>
-          <div className="progress-table-scroll" ref={tableScrollRef}>
-          <table className={`project-progress-table table-density-${tableDensity}`}>
-            <thead>
-              <tr>
-                <th colSpan="3" className="progress-group-head">اخر تاريخ مراجعة</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'number')}>رقم</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'project')}>المشروع</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'location')}>الموقع</th>
-                <th colSpan="3" className="progress-group-head">موقف تنفيذي</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'originalContract')}>كمية التعاقد الأصلية</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'contractValue')}>قيمة العقد</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'financial')}>موقف المالي</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'contract')}>نوع التعاقد</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'team')}>الطاقم المسئول عن استكمال الاعمال</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'notes')}>ملاحظات</th>
-                <th rowSpan="2" className={progressPinClass(pinnedColumn, 'status', 'progress-status-head')}>حالة المشروع</th>
-                <th rowSpan="2" className="progress-attachments-head">المرفقات</th>
-                {(permissions.canManageProjectProgress || permissions.canDeleteProjectProgress) ? <th rowSpan="2" className="progress-actions-head">إجراءات</th> : null}
-              </tr>
-              <tr>
-                <th>م. يحيي حسين</th>
-                <th>م. مارينا سامي</th>
-                <th>م. عبدالرحمن حسين</th>
-                <th>كميات التعاقد + البنود المحملة على القطاعات</th>
-                <th>الكميات المنفذة</th>
-                <th>نسب التنفيذ %</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((row) => (
-                <tr
-                  key={row.id}
-                  className={[
-                    row.execution_mode === 'linked' ? 'is-linked' : '',
-                    row.id === recentlyUpdatedId ? 'is-just-updated' : '',
-                  ].filter(Boolean).join(' ')}
-                >
-                  <td>{displayDate(row.review_yahya_date)}</td>
-                  <td>{displayDate(row.review_marina_date)}</td>
-                  <td>{displayDate(row.review_abdelrahman_date)}</td>
-                  <td className={progressPinClass(pinnedColumn, 'number', 'progress-number-cell')}>{row.display_number ?? '—'}</td>
-                  <td className={progressPinClass(pinnedColumn, 'project', 'progress-project-cell')}>
-                    <Link className="progress-project-link" to={`/project-progress/${row.id}`} title={row.project || ''}>
-                      <strong>{row.project || '—'}</strong>
-                      <ExternalLink size={13} />
-                    </Link>
-                    {row.source === 'excel_import' ? <small><FileSpreadsheet size={12} /> Excel</small> : null}
-                  </td>
-                  <td className={progressPinClass(pinnedColumn, 'location')}>{row.location || '—'}</td>
-                  <td className="progress-metric-cell">{displayNumber(row.contract_quantity)}</td>
-                  <td className="progress-metric-cell">
-                    <strong>{displayNumber(row.executed_quantity)}</strong>
-                    <small className={row.execution_mode === 'linked' ? 'linked' : 'manual'}>
-                      {row.execution_mode === 'linked' ? 'تلقائي' : 'يدوي'}
-                    </small>
-                  </td>
-                  <td className={Number(row.execution_percent || 0) > 100 ? 'progress-percent over' : 'progress-percent'}>
-                    {row.execution_percent == null ? '—' : `${displayNumber(row.execution_percent)}%`}
-                  </td>
-                  <td className={progressPinClass(pinnedColumn, 'originalContract', 'progress-metric-cell')}>{displayNumber(row.original_contract_quantity)}</td>
-                  <td className={progressPinClass(pinnedColumn, 'contractValue', 'progress-money-cell')}>{row.contract_value == null ? '—' : `${displayNumber(row.contract_value)} ج.م`}</td>
-                  <td className={progressPinClass(pinnedColumn, 'financial', 'progress-long-cell')}>{row.financial_status || '—'}</td>
-                  <td className={progressPinClass(pinnedColumn, 'contract', 'progress-long-cell')}>{row.contract_type || '—'}</td>
-                  <td className={progressPinClass(pinnedColumn, 'team', 'progress-long-cell')}>{row.responsible_team || '—'}</td>
-                  <td className={progressPinClass(pinnedColumn, 'notes', 'progress-notes-cell')}>{row.notes || '—'}</td>
-                  <td className={progressPinClass(pinnedColumn, 'status', 'progress-status-cell')}>
-                    <span className={`progress-status-badge status-${row.project_category || 'unclassified'}`}>
-                      {projectCategoryLabel(row.project_category, { short: true })}
-                    </span>
-                  </td>
-                  <td className="progress-attachments-cell">
-                    {Number(row.attachment_count || 0) > 0 ? (
-                      <Link to={`/project-progress/${row.id}#attachments`} className="progress-attachment-count">
-                        <Paperclip size={14} /><span>{Number(row.attachment_count)} مرفق</span>
-                      </Link>
-                    ) : <span className="progress-no-attachments">—</span>}
-                  </td>
-                  {(permissions.canManageProjectProgress || permissions.canDeleteProjectProgress) ? (
-                    <td className="progress-row-actions">
-                      <div className="progress-row-action-buttons">
-                        {permissions.canManageProjectProgress ? (
-                          <button
-                            className="progress-edit-btn"
-                            type="button"
-                            onClick={() => openEdit(row)}
-                            aria-label={`تعديل متابعة ${row.project || 'المشروع'}`}
-                          >
-                            <Pencil size={15} />
-                            <span>تعديل</span>
-                          </button>
-                        ) : null}
-                        {permissions.canDeleteProjectProgress ? (
-                          <button
-                            className="progress-delete-btn"
-                            type="button"
-                            onClick={() => remove(row)}
-                            disabled={deleteMutation.isPending && deleteMutation.variables === row.id}
-                            aria-label={`حذف متابعة ${row.project || 'المشروع'}`}
-                          >
-                            <Trash2 size={15} />
-                            <span>{deleteMutation.isPending && deleteMutation.variables === row.id ? '...' : 'حذف'}</span>
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  ) : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        </div> : (
-          <div className="progress-empty-state">
-            <EmptyState
-              title={rows.length ? 'مفيش مشاريع مطابقة' : 'مفيش مشاريع مسجلة'}
-              description={rows.length
-                ? 'مفيش مشاريع مطابقة للبحث أو الفلتر الحالي. غيّر الفلتر أو اضغط نفس الكاتيجوري مرة تانية لإلغائها.'
-                : 'لما تسجل أول متابعة مشروع هتظهر هنا تلقائيًا.'}
-            />
-          </div>
-        )}
-      </section>
+  return <div className={'pf'+(tableExpanded?' pf-full':'')+(compact?' pf-compact':'')} dir="rtl">
+    <section className="pf-tools">
+      <div className="pf-line">
+        <div className="pf-search"><Search size={19}/><input type="search" aria-label="بحث في المشاريع" placeholder="ابحث بالاسم أو الموقع أو الملاحظات أو التاريخ أو #رقم المشروع" value={f.search||''} onChange={e=>set('search',e.target.value)}/></div>
+        <button className="pf-btn" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}><SlidersHorizontal size={16}/> الفلاتر {active.filter(([k])=>k!=='search').length||''}</button>
+        {filtered.length>0&&<ExportButtons filename="project-progress" excelSheets={excelSheets} compact showSuccess/>}
+        {permissions.canManageProjectProgress&&<Link className="btn btn-primary" to="/project-progress/new"><Plus size={17}/> تسجيل متابعة</Link>}
       </div>
-
+      <div className="pf-tabs" role="group" aria-label="حالات المشاريع">
+        <button aria-pressed={!cats.length} onClick={()=>setCats([])}>كل الحالات <b>{base.length}</b></button>
+        {categories.map(c=><button key={c.value} className={'status-'+c.value} title={c.label} aria-pressed={cats.includes(c.value)} onClick={()=>toggle(c.value)}><i/>{c.shortLabel}<b>{base.filter(r=>categoryOf(r)===c.value).length}</b></button>)}
+      </div>
+      {advanced&&<div className="pf-fields">
+        {field('number','text')}
+        {['location','contract_type','responsible_team'].map(k=>select(k,Object.fromEntries([['__none__','غير مسجل'],...[...new Set(rows.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).map(v=>[v,v])])))}
+        {select('execution_mode')}{select('source')}{select('files')}
+        {select('when')}{select('reviewed')}{field('from','date')}{field('to','date')}
+        {field('min')}{field('max')}{field('low')}{field('high')}
+      </div>}
+      {(active.length>0||cats.length>0)&&<div className="pf-chips">
+        {cats.map(c=><button key={c} onClick={()=>toggle(c)}>{projectCategoryLabel(c)} <X size={13}/></button>)}
+        {active.map(([k,v])=><button key={k} onClick={()=>set(k,'')}>{labels[k]} · {options[k]?.[v]||(v==='__none__'?'غير مسجل':['from','to'].includes(k)?displayDate(v):v)}<X size={13}/></button>)}
+        <button className="pf-reset" onClick={reset}>مسح الكل</button>
+      </div>}
+      {invalid&&<p role="alert">بداية النطاق أكبر من نهايته. راجع التواريخ أو القيم المحددة.</p>}
+    </section>
+    <div className="pf-line pf-bar">
+      <strong aria-live="polite">{filtered.length} من {rows.length} مشروع</strong>
+      <select aria-label="ترتيب المشاريع" value={sort} onChange={e=>setSort(e.target.value)}>{Object.entries(orders).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>
+      <button disabled={!filtered.length} className="pf-btn" onClick={()=>setOpened(allOpen?[]:filtered.map(r=>r.id))}>{allOpen?<ChevronUp size={16}/>:<ChevronDown size={16}/>}{allOpen?'طي التفاصيل':'عرض كل التفاصيل'}</button>
+      <button className="pf-btn" title="تغيير كثافة العرض" onClick={()=>setCompact(!compact)}>{compact?<Rows3 size={16}/>:<List size={16}/>}{compact?'عرض مريح':'عرض مضغوط'}</button>
+      <button className="pf-btn" aria-label={tableExpanded?'تصغير العرض':'ملء الشاشة'} title={tableExpanded?'تصغير العرض':'ملء الشاشة'} onClick={()=>setTableExpanded(!tableExpanded)}>{tableExpanded?<Minimize2 size={17}/>:<Maximize2 size={17}/>}</button>
+    </div>
+    <section className="pf-list">
+      <div className="pf-grid pf-head"><span>المشروع والموقع</span><span>الحالة</span><span>التنفيذ والتعاقد</span><span>قيمة العقد</span><span>آخر مراجعة</span><span>الإجراءات</span></div>
+      {filtered.map(r=>{
+        const open=opened.includes(r.id)
+        const path='/project-progress/'+r.id
+        const percent=r.execution_percent
+        const latestNames=reviewKeys.filter(k=>r.latest&&r[k]===r.latest).map(k=>reviewers[k].split(' ')[1]).join('، ')
+        return <article key={r.id} className={(open?'pf-open ':'')+(recentlyUpdatedId===r.id?'pf-saved':'')}>
+          <div className="pf-grid pf-row">
+            <div className="pf-name">
+              <button className="pf-icon" aria-expanded={open} aria-label={(open?'طي تفاصيل ':'عرض تفاصيل ')+(r.project||r.display_number)} onClick={()=>setOpened(prev=>open?prev.filter(id=>id!==r.id):[...prev,r.id])}>{open?<ChevronUp size={17}/>:<ChevronDown size={17}/>}</button>
+              <div><Link to={path}><bdi dir="ltr">{r.display_number==null?'بدون رقم':'#'+r.display_number}</bdi> {r.project||'بدون اسم'} <ExternalLink size={12}/></Link>
+              <small><MapPin size={13}/>{r.location||'الموقع غير مسجل'}</small></div>
+            </div>
+            <div><span className={'pf-badge status-'+categoryOf(r)} title={projectCategoryLabel(r.project_category)}><i/>{projectCategoryLabel(r.project_category,{short:true})}</span></div>
+            <div className="pf-progress">
+              <div><b dir="ltr">{percent==null?'—':displayNumber(percent)+'%'}</b><small>{r.execution_mode==='linked'?'تلقائي':'يدوي'}</small></div>
+              <div className="pf-track"><i style={{width:Math.min(100,Math.max(0,Number(percent||0)))+'%',background:percent>100?'#df9722':percent>=100?'#168462':undefined}}/></div>
+              <small>{meters(r.executed_quantity)} من {meters(r.contract_quantity)}</small>
+            </div>
+            <div className="pf-cost"><small>قيمة العقد</small><b>{cost(r.contract_value)}</b></div>
+            <div className="pf-review"><small>آخر مراجعة</small>{r.latest?<><b>{displayDate(r.latest)}</b><small>{latestNames}</small></>:'بدون مراجعة'}</div>
+            <div className="pf-actions">
+              <Link className="pf-icon" to={path+'#attachments'} title="المرفقات" aria-label={'المرفقات '+r.attachment_count}><Paperclip size={15}/>{r.attachment_count||0}</Link>
+              {permissions.canManageProjectProgress&&<button className="pf-icon" title="تعديل" aria-label={'تعديل '+r.project} onClick={()=>openEdit(r)}><Pencil size={15}/></button>}
+              {permissions.canDeleteProjectProgress&&<button className="pf-icon pf-danger" title="حذف" disabled={deleteMutation.isPending} aria-label={'حذف '+r.project} onClick={()=>remove(r)}><Trash2 size={15}/></button>}
+            </div>
+          </div>
+          {open&&<Details r={r}/>}
+        </article>
+      })}
+      {!filtered.length&&<div className="pf-empty"><strong>مفيش مشاريع مطابقة</strong>{f.search&&rows.some(r=>matches(r,{search:f.search}))&&<p>البحث مطابق لـ {rows.filter(r=>matches(r,{search:f.search})).length} مشروع خارج الفلاتر الحالية.</p>}
+      {f.search&&(cats.length||active.length>1)?<button className="pf-btn" onClick={()=>{setCats([]);setF({search:f.search})}}>البحث في كل المشاريع</button>:null}
+      <button className="pf-btn" onClick={reset}>مسح كل الفلاتر</button></div>}
+    </section>
       <Modal open={Boolean(editing)} title={editing ? `تعديل متابعة — ${editing.project || 'مشروع'}` : 'تعديل المتابعة'} onClose={() => setEditing(null)} width="xl">
         {editing ? (
           <ProjectProgressForm
@@ -455,5 +278,4 @@ export default function ProjectProgressPage() {
         ) : null}
       </Modal>
     </div>
-  )
 }
