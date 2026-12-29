@@ -81,7 +81,7 @@ export default function ProjectProgressPage() {
     queryKey: ['project-progress', 'rows'],
     queryFn: appService.projectProgressRows,
   })
-  const refsQuery = useQuery({ queryKey: ['references'], queryFn: appService.references })
+  const refsQuery = useQuery({ queryKey: ['project-progress', 'references'], queryFn: appService.projectProgressReferences })
   const productivityQuery = useQuery({
     queryKey: ['project-progress', 'historical-productivity'],
     queryFn: appService.projectProgressProductivity,

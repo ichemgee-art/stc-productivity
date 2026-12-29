@@ -1,6 +1,7 @@
 // STC Operations application routes
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { isProjectEditorPath } from './lib/permissions'
 import { useAuth } from './context/AuthContext'
 import LoadingScreen from './components/LoadingScreen'
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -25,9 +26,10 @@ const ProjectProgressDetailsPage = lazy(() => import('./pages/ProjectProgressDet
 
 function RequireAuth({ children }) {
   const { session, profile, loading, error, signOut } = useAuth()
+  const location = useLocation()
   if (loading) return <LoadingScreen />
   if (!session) return <Navigate to="/login" replace />
-  if (!profile || !['admin', 'data_entry', 'viewer'].includes(profile.app_role)) {
+  if (!profile || !['admin', 'data_entry', 'viewer', 'project_editor'].includes(profile.app_role)) {
     return (
       <div className="auth-fatal-screen">
         <div className="route-error-card">
@@ -39,6 +41,7 @@ function RequireAuth({ children }) {
       </div>
     )
   }
+  if (profile.app_role === 'project_editor' && !isProjectEditorPath(location.pathname)) return <Navigate to="/project-progress" replace />
   return children
 }
 

@@ -20,12 +20,13 @@ test('central invalidation refreshes all progress queries and productivity depen
 })
 
 
-test('project progress exposes exactly the four approved categories and a safe unclassified fallback', () => {
+test('project progress exposes exactly the five approved categories and a safe unclassified fallback', () => {
   assert.deepEqual(
     PROJECT_PROGRESS_CATEGORIES.map((item) => item.value),
-    ['completed_handed_over', 'nearing_completion', 'phased_client_request', 'active'],
+    ['completed_handed_over', 'nearing_completion', 'phased_client_request', 'active', 'contracting'],
   )
   assert.equal(projectCategoryLabel('completed_handed_over'), 'مشاريع انتهت وتم التسليم')
   assert.equal(projectCategoryLabel('active', { short: true }), 'قائمة')
+  assert.equal(projectCategoryLabel('contracting'), 'مرحلة التعاقد')
   assert.equal(projectCategoryLabel(null), 'غير مصنف')
 })

@@ -2,6 +2,7 @@ export const roleLabels = {
   admin: 'Admin',
   data_entry: 'User',
   viewer: 'Viewer',
+  project_editor: 'Project Editor',
   engineer: 'مهندس',
   technician: 'فني',
   assistant: 'مساعد ممتاز',

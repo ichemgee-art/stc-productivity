@@ -1,0 +1,83 @@
+begin;
+-- All fixtures roll back. This script verifies real RLS as authenticated.
+do $$
+declare
+  editor_id uuid:=gen_random_uuid();
+  admin_id uuid;
+  marina_id uuid;
+  linked_id uuid;
+  expected_meters numeric;
+  payload jsonb;
+  saved jsonb;
+  rec_id uuid;
+  n int;
+  blocked boolean;
+  initial_total int;
+begin
+  select user_id into admin_id from public.profiles where app_role='admin' limit 1;
+  select user_id into marina_id from public.profiles where app_role='data_entry' and can_manage_project_progress limit 1;
+  insert into auth.users(id,email) values(editor_id,'project-editor-test-'||editor_id||'@example.invalid');
+  insert into public.profiles(user_id,display_name,app_role) values(editor_id,'Project Editor Test','project_editor');
+  perform set_config('request.jwt.claim.sub',admin_id::text,true);
+  select id,productivity_meters into linked_id,expected_meters from public.v_project_progress where productivity_meters>0 and project_id is not null limit 1;
+  select count(*) into initial_total from public.project_progress_records;
+  assert initial_total>0;
+  perform set_config('request.jwt.claim.sub',editor_id::text,true);
+  execute 'set local role authenticated';
+  assert private.current_app_role()='project_editor';
+  assert private.can_manage_project_progress() and not private.can_delete_project_progress();
+  assert (select count(*) from public.project_progress_records)=initial_total;
+  assert (select count(*) from public.v_project_progress)=initial_total;
+  if linked_id is not null then
+    assert (select productivity_meters from public.v_project_progress where id=linked_id)=expected_meters,'linked aggregate must match admin';
+  end if;
+  assert (select count(*) from public.submissions)=0,'submission RLS';
+  assert (select count(*) from public.submission_people)=0,'submission people RLS';
+  assert (select count(*) from public.people)=0,'people RLS';
+  assert (select count(*) from public.sections)=0,'sections RLS';
+  assert (select count(*) from public.system_state)=0,'system RLS';
+  assert (select count(*) from public.v_master_data)=0,'master view RLS';
+  assert (select count(*) from public.attendance_absence_log)=0,'attendance RLS';
+  assert (select count(*) from public.audit_log)=0,'audit RLS';
+  assert (select count(*) from public.profiles)=1,'only own profile';
+  payload:=jsonb_build_object('request_id',gen_random_uuid(),'execution_mode','manual','project_name','__editor_test_'||editor_id,'project_category','contracting','contract_quantity',50,'manual_executed_quantity',5);
+  saved:=public.save_project_progress(payload);
+  rec_id:=(saved->>'id')::uuid;
+  assert (select project_category from public.v_project_progress where id=rec_id)='contracting';
+  assert (select executed_quantity from public.v_project_progress where id=rec_id)=5;
+  saved:=public.save_project_progress(payload||jsonb_build_object('request_id',gen_random_uuid(),'id',rec_id,'expected_updated_at',saved->>'updated_at','manual_executed_quantity',10,'notes','editor test revised'));
+  assert (select executed_quantity from public.v_project_progress where id=rec_id)=10;
+  blocked:=false;
+  begin perform public.delete_project_progress(rec_id); exception when others then blocked:=true; end;
+  assert blocked,'editor cannot delete follow-up through RPC';
+  assert exists(select 1 from public.v_project_progress where id=rec_id);
+  blocked:=false;
+  begin delete from public.project_progress_records where id=rec_id; get diagnostics n=row_count; blocked:=n=0; exception when others then blocked:=true; end;
+  assert blocked,'direct record deletion blocked';
+  blocked:=false;
+  begin perform public.admin_save_project(null,'test',true); exception when others then blocked:=true; end;
+  assert blocked,'master catalog creation blocked';
+  blocked:=false;
+  begin perform public.create_productivity_submission(public.business_today(),'test','test',1,array[]::uuid[],array[]::uuid[],array[]::uuid[],array[]::uuid[],'app',gen_random_uuid()); exception when others then blocked:=true; end;
+  assert blocked,'productivity creation blocked';
+  blocked:=false;
+  begin perform public.admin_system_usage_snapshot(); exception when others then blocked:=true; end;
+  assert blocked,'admin usage blocked';
+  insert into public.project_progress_attachments(project_progress_id,file_name,storage_path,mime_type,file_size,created_by) values(rec_id,'test.pdf',rec_id||'/files/test.pdf','application/pdf',1,editor_id);
+  delete from public.project_progress_attachments where project_progress_id=rec_id;
+  get diagnostics n=row_count;
+  assert n=0 and (select count(*) from public.project_progress_attachments where project_progress_id=rec_id)=1,'attachment deletion denied';
+  execute 'reset role';
+  assert exists(select 1 from public.audit_log where entity_id=rec_id::text and user_id=editor_id and details->'actor_snapshot'->>'app_role'='project_editor');
+  if marina_id is not null then
+    perform set_config('request.jwt.claim.sub',marina_id::text,true);
+    execute 'set local role authenticated';
+    assert private.can_manage_project_progress() and private.can_delete_project_progress();
+    perform public.delete_project_progress(rec_id);
+    assert not exists(select 1 from public.v_project_progress where id=rec_id);
+    execute 'reset role';
+  end if;
+end $$;
+select 'PASS: contracting, project-only access, aggregate totals, no deletion, existing Marina permissions and audit identity' as result;
+
+rollback;

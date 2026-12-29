@@ -146,10 +146,17 @@ const uploadAttachment = async (projectProgressId, file) => {
 export const projectProgressService = {
   async projectProgressProductivity() {
     return fetchAll((from, to) => supabase
-      .from('submissions')
-      .select('id,project_id,meters')
-      .order('id')
+      .rpc('project_progress_meter_totals')
+      .order('project_id')
       .range(from, to))
+  },
+
+  async projectProgressReferences() {
+    const [projects, businessToday] = await Promise.all([
+      fetchAll((from,to) => supabase.from('projects').select('id,name,active').order('name').order('id').range(from,to)),
+      supabase.rpc('business_today'),
+    ])
+    return { projects, businessToday: unwrap(businessToday) }
   },
 
   async projectProgressRows() {

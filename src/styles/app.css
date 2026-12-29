@@ -9150,3 +9150,8 @@ input[type="number"]::-webkit-inner-spin-button{
 .user-activity-foot{padding:0 14px 14px;font-size:12px}.user-activity-foot a{text-decoration:underline;color:var(--text)}
 @media(max-width:1100px){.user-activity-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.user-activity-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.user-activity-event{grid-template-columns:1fr;gap:8px;padding:12px}.user-activity-meters{justify-items:start;text-align:start}.user-activity-day-head h4{font-size:12px}.user-activity-accounts,.user-activity-days{padding-inline:10px}}
+
+/* Restricted project-editor navigation and role label. */
+.mobile-bottom-nav.project-editor-bottom-nav{grid-template-columns:repeat(2,minmax(0,1fr));}
+.user-role-badge.role-project_editor{color:var(--info);background:var(--info-soft);border-color:var(--info-border);}
+.users-admin-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));}

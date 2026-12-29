@@ -7,14 +7,14 @@ import { useAuth } from './AuthContext'
 const CycleContext = createContext(null)
 
 export function CycleProvider({ children }) {
-  const { session, loading: authLoading } = useAuth()
+  const { session, profile, permissions, loading: authLoading } = useAuth()
   const queryClient = useQueryClient()
   const [monthKey, setMonthKey] = useSessionState('cycle:selected', null)
 
   const cyclesQuery = useQuery({
     queryKey: ['available-cycles'],
     queryFn: appService.availableCycles,
-    enabled: Boolean(session),
+    enabled: Boolean(session && profile && !permissions.isProjectEditor),
   })
 
   useEffect(() => {

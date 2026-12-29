@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Building2, Calculator, Check, CheckCircle2, Clock, Database, FileImage, FileSpreadsheet, FileText, Layers, Link2, Paperclip, PenLine, Save, Trash2, UploadCloud, X } from 'lucide-react'
+import { Activity, Building2, Calculator, Check, CheckCircle2, Clock, Database, FileImage, FileSpreadsheet, FileText, Handshake, Layers, Link2, Paperclip, PenLine, Save, Trash2, UploadCloud, X } from 'lucide-react'
 
 import { date, weekdayName } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
@@ -12,6 +12,7 @@ const categoryIcons = {
   nearing_completion: Clock,
   phased_client_request: Layers,
   active: Activity,
+  contracting: Handshake,
 }
 
 const emptyForm = {
@@ -208,6 +209,7 @@ export default function ProjectProgressForm({
   }
 
   const markAttachmentForRemoval = (id) => {
+    if (!permissions.canDeleteProjectProgress) return
     setRemoveAttachmentIds((current) => current.includes(id) ? current : [...current, id])
   }
 
@@ -248,7 +250,7 @@ export default function ProjectProgressForm({
     }
     if (projectMode === 'linked' && !form.project_id) return setError('اختار المشروع من قائمة المشاريع')
     if (projectMode === 'manual' && !form.project_name.trim() && !(initial?.source === 'excel_import' && initial?.legacy_excel_row)) return setError('اكتب اسم المشروع الجديد')
-    if (!form.project_category) return setError('اختار حالة المشروع من التصنيفات الأربعة')
+    if (!form.project_category) return setError('اختار حالة المشروع من التصنيفات المتاحة')
     if (form.contract_quantity !== '' && Number(form.contract_quantity) < 0) return setError('كميات التعاقد + البنود المحملة على القطاعات لا يمكن أن تكون سالبة')
     if (form.original_contract_quantity !== '' && Number(form.original_contract_quantity) < 0) return setError('كمية التعاقد الأصلية لا يمكن أن تكون سالبة')
     if (form.contract_value !== '' && Number(form.contract_value) < 0) return setError('قيمة العقد لا يمكن أن تكون سالبة')
@@ -604,7 +606,7 @@ export default function ProjectProgressForm({
                     </span>
                     <div><strong>{item.file_name}</strong><small>{attachmentKind(item.mime_type, item.file_name)} · {fileSize(item.file_size)} · محفوظ</small></div>
                     {item.url ? <a href={item.url} target="_blank" rel="noreferrer">فتح</a> : null}
-                    <button type="button" onClick={() => markAttachmentForRemoval(item.id)} aria-label={`حذف ${item.file_name}`}><Trash2 size={15} /></button>
+                    {permissions.canDeleteProjectProgress ? <button type="button" onClick={() => markAttachmentForRemoval(item.id)} aria-label={`حذف ${item.file_name}`}><Trash2 size={15} /></button> : null}
                   </div>
                 ))}
                 {newFiles.map((file, index) => (

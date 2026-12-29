@@ -153,6 +153,7 @@ export default function ProjectProgressDetailsPage() {
   }
 
   const removeAttachment = async (item) => {
+    if (!permissions.canDeleteProjectProgress) return
     const accepted = await feedback.confirm({
       title: 'مسح المرفق؟',
       message: 'سيتم حذف الملف نهائيًا من المشروع.',
@@ -440,7 +441,7 @@ export default function ProjectProgressDetailsPage() {
                             فتح المرفق <ExternalLink size={13} />
                           </a>
                         ) : null}
-                        {permissions.canManageProjectProgress ? (
+                        {permissions.canDeleteProjectProgress ? (
                           <button
                             type="button"
                             className="project-record-attachment__delete"

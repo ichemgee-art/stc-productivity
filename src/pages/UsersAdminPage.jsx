@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ClipboardPlus, Eye, KeyRound, Pencil, ShieldCheck, Trash2, UserPlus, UsersRound } from 'lucide-react'
+import { ClipboardList, ClipboardPlus, Eye, KeyRound, Pencil, ShieldCheck, Trash2, UserPlus, UsersRound } from 'lucide-react'
 import { dateTime } from '../lib/format'
 import { userAdminService } from '../services/userAdminService'
 import { useFeedback } from '../context/FeedbackContext'
@@ -11,6 +11,7 @@ const roleOptions = [
   { value: 'admin', label: 'Admin', description: 'إدارة كاملة للنظام', icon: ShieldCheck },
   { value: 'data_entry', label: 'User', description: 'القراءة وإدخال إنتاجية جديدة فقط', icon: ClipboardPlus },
   { value: 'viewer', label: 'Viewer', description: 'قراءة فقط', icon: Eye },
+  { value: 'project_editor', label: 'Project Editor', description: 'تسجيل ومشاهدة وتعديل متابعة المشاريع فقط، بدون حذف', icon: ClipboardList },
 ]
 
 const roleMeta = Object.fromEntries(roleOptions.map((item) => [item.value, item]))
@@ -46,6 +47,7 @@ export default function UsersAdminPage() {
     admin: users.filter((user) => user.app_role === 'admin').length,
     user: users.filter((user) => user.app_role === 'data_entry').length,
     viewer: users.filter((user) => user.app_role === 'viewer').length,
+    projectEditor: users.filter((user) => user.app_role === 'project_editor').length,
   }), [users])
 
   const createMutation = useMutation({
@@ -145,13 +147,14 @@ export default function UsersAdminPage() {
         <article><ShieldCheck size={18} /><div><span>Admin</span><strong>{counts.admin}</strong></div></article>
         <article><ClipboardPlus size={18} /><div><span>User</span><strong>{counts.user}</strong></div></article>
         <article><Eye size={18} /><div><span>Viewer</span><strong>{counts.viewer}</strong></div></article>
+        <article><ClipboardList size={18} /><div><span>Project Editor</span><strong>{counts.projectEditor}</strong></div></article>
       </section>
 
       <section className="panel users-admin-panel">
         <div className="panel-header">
           <div>
             <h3>الحسابات</h3>
-            <p>Admin: إدارة كاملة · User: قراءة وإدخال إنتاجية جديدة فقط · Viewer: قراءة فقط. تعديل الإنتاجية وحذفها واعتمادها للـ Admin فقط. يمكن منح User صلاحية متابعة المشاريع بشكل مستقل.</p>
+            <p>Admin: إدارة كاملة · User: قراءة وإدخال إنتاجية جديدة فقط · Viewer: قراءة فقط · Project Editor: متابعة وتسجيل وتعديل المشاريع فقط بدون حذف. تعديل الإنتاجية وحذفها واعتمادها للـ Admin فقط. يمكن منح User صلاحية متابعة المشاريع بشكل مستقل.</p>
           </div>
           <button className="btn btn-ghost btn-sm" type="button" onClick={() => usersQuery.refetch()} disabled={usersQuery.isFetching}>
             {usersQuery.isFetching ? 'جاري التحديث...' : 'تحديث'}

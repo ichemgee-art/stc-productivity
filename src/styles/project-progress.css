@@ -3425,3 +3425,11 @@
     transition:none!important;
   }
 }
+
+/* Contracting category: a distinct color consistent across selector, badges, and filter. */
+.status-contracting{
+  --project-status-color:#8150a4;
+  --project-status-bg:color-mix(in srgb,#a66dd1 13%,var(--surface));
+  --project-status-border:color-mix(in srgb,#a66dd1 42%,var(--border));
+}
+[data-theme="dark"] .status-contracting{--project-status-color:#d7a9f7;}

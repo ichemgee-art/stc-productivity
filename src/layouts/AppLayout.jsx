@@ -92,7 +92,7 @@ export default function AppLayout() {
       const role = location.pathname.split('/').pop()
       return [peopleLabels[role] || 'الأفراد', 'الإنتاجية والحضور ومستحقات كل شخص في الدورة.']
     }
-    if (/^\/project-progress\/[^/]+$/.test(location.pathname)) {
+    if (location.pathname !== '/project-progress/new' && /^\/project-progress\/[^/]+$/.test(location.pathname)) {
       return ['ملف المشروع', 'عرض احترافي لبيانات متابعة المشروع والمرفقات المسجلة.']
     }
     return pageTitles[location.pathname] || ['STC Productivity', 'Engineering Operations System']
@@ -114,7 +114,7 @@ export default function AppLayout() {
     if (refreshing) return
     setRefreshing(true)
     try {
-      await refreshCycles()
+      if (!permissions.isProjectEditor) await refreshCycles()
       await queryClient.invalidateQueries()
       await queryClient.refetchQueries({ type: 'active' })
     } finally {
@@ -122,7 +122,10 @@ export default function AppLayout() {
     }
   }
 
-  const navGroups = [
+  const navGroups = permissions.isProjectEditor ? [{ label: 'المشاريع', items: [
+    { to: '/project-progress', label: 'متابعة المشاريع', icon: ClipboardList, end: true },
+    { to: '/project-progress/new', label: 'تسجيل مشروع', icon: ClipboardPlus, accent: true },
+  ] }] : [
     {
       label: 'نظرة عامة',
       items: [
@@ -194,7 +197,7 @@ export default function AppLayout() {
         ))}
       </nav>
       <div className="sidebar-footer">
-        <div className="sidebar-role"><ShieldCheck size={17} /><div><strong>{roleLabels[profile?.app_role] || profile?.app_role}</strong><small>{permissions.isAdmin ? 'إدارة كاملة' : permissions.isUser ? (permissions.canManageProjectProgress ? 'إنتاجية + متابعة المشاريع' : 'إدخال إنتاجية فقط') : 'قراءة فقط'}</small><span className="sidebar-creator-credit"><em>Designed & Developed by</em><b>Eng. Girgis Remon</b></span></div></div>
+        <div className="sidebar-role"><ShieldCheck size={17} /><div><strong>{roleLabels[profile?.app_role] || profile?.app_role}</strong><small>{permissions.isAdmin ? 'إدارة كاملة' : permissions.isUser ? (permissions.canManageProjectProgress ? 'إنتاجية + متابعة المشاريع' : 'إدخال إنتاجية فقط') : permissions.isProjectEditor ? 'تسجيل وتعديل متابعة المشاريع فقط' : 'قراءة فقط'}</small><span className="sidebar-creator-credit"><em>Designed & Developed by</em><b>Eng. Girgis Remon</b></span></div></div>
         <div className="sidebar-utility-actions">
           <button className="icon-btn" type="button" onClick={toggleTheme} title={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'} aria-label={isDark ? 'الوضع الفاتح' : 'الوضع الداكن'}>
             {isDark ? <Sun size={18} /> : <Moon size={18} />}
@@ -222,7 +225,8 @@ export default function AppLayout() {
           <div className="topbar-title"><h1>{meta[0]}</h1><p>{meta[1]}</p></div>
           <div className="topbar-actions">
             {permissions.canCreateSubmission ? <Link className="btn btn-primary top-entry-btn" to="/productivity/new"><ClipboardPlus size={16} /> إدخال إنتاجية</Link> : null}
-            <div className="cycle-control">
+            {permissions.isProjectEditor ? <Link className="btn btn-primary top-entry-btn" to="/project-progress/new"><ClipboardPlus size={16} /> تسجيل مشروع</Link> : null}
+            {!permissions.isProjectEditor ? <div className="cycle-control">
               <BarChart3 size={17} />
               <div className="cycle-select-wrap">
                 <small>الدورة المعروضة</small>
@@ -232,11 +236,11 @@ export default function AppLayout() {
               </div>
               {selectedCycle ? <span className="cycle-dates">{date(selectedCycle.cycle_start)} → {date(selectedCycle.cycle_end)}</span> : null}
               {selectedCycle?.is_active ? <span className="status-pill success">الحالية</span> : permissions.canSetActiveCycle ? <button className="btn btn-ghost btn-sm" disabled={settingActive} onClick={setAsActive}>{settingActive ? '...' : 'اعتماد'}</button> : null}
-            </div>
-            <div className="topbar-utility-actions">
+            </div> : null}
+            {!permissions.isProjectEditor ? <div className="topbar-utility-actions">
               <GlobalSearch />
               <NotificationCenter />
-            </div>
+            </div> : null}
             <div className={`user-menu ${userMenuOpen ? 'is-open' : ''}`} ref={userMenuRef}>
               <button
                 className="user-chip user-menu-trigger"
@@ -271,10 +275,13 @@ export default function AppLayout() {
           </div>
         </header>
         <main className="page-content">
-          {cyclesError ? <div className="page-error">{cyclesError.message || 'تعذر تحميل دورات النظام'}</div> : <PageErrorBoundary resetKey={location.pathname}><Outlet /></PageErrorBoundary>}
+          {!permissions.isProjectEditor && cyclesError ? <div className="page-error">{cyclesError.message || 'تعذر تحميل دورات النظام'}</div> : <PageErrorBoundary resetKey={location.pathname}><Outlet /></PageErrorBoundary>}
         </main>
       </div>
-      <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي للموبايل">
+      {permissions.isProjectEditor ? <nav className="mobile-bottom-nav project-editor-bottom-nav" aria-label="تنقل متابعة المشاريع">
+        <NavLink to="/project-progress" end className={({ isActive }) => `mobile-bottom-nav__item ${isActive ? 'active' : ''}`}><ClipboardList size={20}/><span>متابعة المشاريع</span></NavLink>
+        <NavLink to="/project-progress/new" className={({ isActive }) => `mobile-bottom-nav__item ${isActive ? 'active' : ''}`}><ClipboardPlus size={20}/><span>تسجيل مشروع</span></NavLink>
+      </nav> : <nav className="mobile-bottom-nav" aria-label="التنقل الرئيسي للموبايل">
         <NavLink to="/" end className={({ isActive }) => `mobile-bottom-nav__item ${isActive ? 'active' : ''}`}>
           <Home size={20} /><span>الرئيسية</span>
         </NavLink>
@@ -298,7 +305,7 @@ export default function AppLayout() {
         <button className={`mobile-bottom-nav__item ${mobileOpen ? 'active' : ''}`} type="button" onClick={() => setMobileOpen(true)}>
           <MoreHorizontal size={20} /><span>المزيد</span>
         </button>
-      </nav>
+      </nav>}
     </div>
   )
 }

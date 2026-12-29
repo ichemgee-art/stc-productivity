@@ -23,6 +23,12 @@ export const PROJECT_PROGRESS_CATEGORIES = [
     shortLabel: 'قائمة',
     description: 'المشروع قائم وأعماله مستمرة.',
   },
+  {
+    value: 'contracting',
+    label: 'مرحلة التعاقد',
+    shortLabel: 'مرحلة التعاقد',
+    description: 'المشروع في مرحلة الاتفاق والتعاقد قبل التنفيذ.',
+  },
 ]
 
 export function projectCategoryLabel(value, { short = false } = {}) {

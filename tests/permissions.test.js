@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { permissionsFor } from '../src/lib/permissions.js'
+import { permissionsFor, isProjectEditorPath } from '../src/lib/permissions.js'
 
 test('Admin can manage all business data and accounts', () => {
   const permissions = permissionsFor('admin')
@@ -34,4 +34,17 @@ test('Only the specifically enabled User can manage project progress without oth
   for(const key of ['canEditSubmission','canDeleteSubmission','canReviewSubmission','canManageUsers','canManageProjects','canManageAttendance','canViewAudit']) assert.equal(special[key],false,key)
   assert.equal(permissionsFor('viewer',true).canManageProjectProgress,false)
   assert.equal(permissionsFor('data_entry',false).canManageProjectProgress,false)
+})
+
+
+test('Project Editor can only save project follow-up and can never delete, even with the legacy extra flag', () => {
+  for (const enabled of [false,true]) {
+    const p = permissionsFor('project_editor',enabled)
+    assert.equal(p.isProjectEditor,true)
+    assert.equal(p.canManageProjectProgress,true)
+    assert.equal(p.canDeleteProjectProgress,false)
+    for(const key of ['canCreateSubmission','canEditSubmission','canDeleteSubmission','canReviewSubmission','canEditSubmissionNotes','canManagePeople','canManageAttendance','canManageProjects','canManageSections','canSetActiveCycle','canViewAudit','canManageUsers']) assert.equal(p[key],false,key)
+  }
+  for(const path of ['/project-progress','/project-progress/new','/project-progress/123']) assert.equal(isProjectEditorPath(path),true,path)
+  for(const path of ['/','/productivity','/projects','/report','/people/engineer','/admin/users','/project-progress/123/other','/project-progress-other']) assert.equal(isProjectEditorPath(path),false,path)
 })
